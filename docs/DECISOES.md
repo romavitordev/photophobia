@@ -15,8 +15,8 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 - Há um velho na cadeira de rodas, visível só depois de fotografado de perto. Parece inofensivo, diz que é o zelador e que levou um tiro na cintura. Se o jogador se aproxima, ele salta e grita; um tiro na cabeça o mata na hora.
 - Portas batendo rápido são o sinal visual de que a assombração está no local.
 - O zelador faz parte do caminho obrigatório: a perseguição final só começa depois dele.
-- Além das almas de quem morreu, a escola virou um lugar paranormal que atrai outras criaturas, inclusive as que não morreram ali. O jogo conta isso com uma escrita de sangue que se faz sozinha na parede, nunca por documento.
-- O "CORRA" não encerra o jogo: depois dele é preciso achar a chave do portão de ferro. Do outro lado há um corredor escuro, com luzes piscando, que leva ao refeitório.
+- Além das almas de quem morreu, a escola virou um lugar paranormal que atrai outras criaturas, inclusive as que não morreram ali. O jogo conta isso com uma escrita de sangue que se faz sozinha na parede, com um trovão muito alto no instante em que o jogador a encara de frente, nunca por documento.
+- O "CORRA" não encerra o jogo: depois dele é preciso achar a chave do portão de ferro. Do outro lado há um corredor escuro, com luzes piscando, cortinas empurradas pelo vento e trovões lá fora, que leva ao refeitório.
 - No refeitório há uma mesa grande com um banquete à luz de velas. Na foto vista na galeria, a comida é podridão, vermes e corpos, e um homem enorme, sem camisa, cinzento e sujo come dos pratos. Ao fechar a galeria ele passa a ser visível, levanta e ataca. Ele sempre esteve ali.
 - A senha da diretoria é girada em um cadeado antigo de quatro discos, não digitada.
 - O jogo roda em tela cheia por padrão; Esc fecha o que estiver aberto antes de pausar.

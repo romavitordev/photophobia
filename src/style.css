@@ -3,6 +3,7 @@
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button,#g-dl{font:inherit;color:var(--ink);background:var(--pane);border:1px solid #55584f;padding:.55em 1em;cursor:pointer;text-decoration:none}button:hover:not(:disabled),#g-dl:hover{background:var(--ink);color:var(--bg)}button:disabled{color:var(--dim);cursor:default}:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(1.2rem,4vh,2.6rem);padding:clamp(1.4rem,6vw,6rem);overflow:auto;background:linear-gradient(90deg,rgba(4,6,5,.78),rgba(4,6,5,.25) 55%,transparent)}
+#m-ver{position:fixed;right:clamp(1rem,2.4vw,2rem);bottom:clamp(.8rem,2.2vh,1.4rem);margin:0;font-size:.8rem;color:var(--dim);letter-spacing:.02em}#menu[data-mode=pausa] #m-ver{display:none}
 #menu[data-mode=pausa]{background:rgba(4,6,5,.72)}#m-pausa{display:none;margin:0;color:var(--dim)}[data-mode=pausa] #m-pausa{display:block}
 h1{position:relative;font:400 clamp(2.9rem,9.2vw,8rem)/.95 "Special Elite",var(--mono);letter-spacing:-.045em;margin:0;color:#dfe3d6;text-shadow:.018em 0 rgba(197,54,43,.6),-.018em 0 rgba(90,170,150,.45);width:max-content;max-width:100%}
 [data-mode=pausa] h1{font-size:clamp(2rem,5vw,4rem)}

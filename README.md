@@ -12,6 +12,8 @@ Survival horror fotográfico em primeira pessoa, no navegador. Um ex-policial vo
 - **Sinais da presença:** portas e armários batem sozinhos quando ela está perto.
 - **Munição:** é pouca, e o resto está em caixas espalhadas pela escola.
 - **O zelador:** depois do confronto, a cadeira de rodas no fim do corredor chama você. Fotografe-a de perto.
+- **Depois do CORRA:** a chave do portão de ferro ficou com quem o abria todo dia. Do outro lado, um corredor sob tempestade leva ao refeitório.
+- **O refeitório:** fotografe a mesa e veja a foto na galeria (Tab). Tenha a pistola pronta ao fechar.
 - **Fugir:** nem tudo cai com tiros.
 - **Cadeado de discos:** quatro discos de 0 a 9, girados um a um até a senha se alinhar.
 - **Modo foto:** pela pausa ou com P. Jogo congelado e câmera livre, com seis abas: estilos prontos, câmera (foco com guia, desfoque, obturador), até cinco luzes, cena (esconder ou girar personagens, luzes da escola, névoa), imagem (19 filtros, sombras, altas-luzes, gama, nitidez, temperatura, matiz) e quadro (grades, proporções, molduras, legenda, data). Salva em até 4K, nos downloads, e não conta na investigação.
@@ -46,6 +48,7 @@ npm run dev
 | `npm run test:menu` | tela inicial, pausa, salvar e carregar |
 | `npm run test:cenas` | mira, munição, portas, foto de documento, zelador e Start |
 | `npm run test:foto` | modo foto |
+| `npm run test:refeitorio` | chave, portão, tempestade, escrita na parede, banquete e glutão |
 | `npm run test:tela` | tela cheia, captura do mouse e Esc |
 | `npm test -- --alta --ate=sala` | primeira metade em qualidade alta |
 | `node tools/lookdev.mjs` | retratos da presença e das mãos |
@@ -55,7 +58,7 @@ npm run dev
 | `npm run assets` | baixa e otimiza de novo os materiais e modelos |
 
 ## Código
-`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/body.js` corpo da presença · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som posicional, gravações e reserva sintetizada · `src/zelador.js` o velho da cadeira · `src/modofoto.js` modo foto · `src/cadeado.js` cadeado de discos · `src/main.js` jogador, arma e roteiro
+`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/tempestade.js` janelas, cortinas e relâmpagos · `src/sangue.js` escrita na parede · `src/refeitorio.js` banquete · `src/glutao.js` o glutão · `src/body.js` corpos · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som posicional, gravações e reserva sintetizada · `src/zelador.js` o velho da cadeira · `src/modofoto.js` modo foto · `src/cadeado.js` cadeado de discos · `src/main.js` jogador, arma e roteiro
 
 Leia [docs/DECISOES.md](docs/DECISOES.md) antes de escrever qualquer texto de história e [docs/REFERENCIAS.md](docs/REFERENCIAS.md) para a pesquisa.
 

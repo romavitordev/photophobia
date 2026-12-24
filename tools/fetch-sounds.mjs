@@ -14,6 +14,7 @@ const CUT = {
   sussurro1: ['3255', 0, 14, { loop: 1.5, kbps: 64, pre: 'highpass=f=250,dynaudnorm=f=200:g=9:m=30' }], sussurro2: ['3256', 0, 12, { loop: 1.5, kbps: 64, pre: 'highpass=f=250,dynaudnorm=f=200:g=9:m=30' }], folego: ['1103', 0, 23, { loop: .6, kbps: 64 }],
   vento: ['1714', 10, 26, { loop: 3, kbps: 64 }], tensao: ['3551', 2, 26, { loop: 4, kbps: 80 }], neon: ['2118', 1, 6, { loop: 1, kbps: 64 }], fita: ['2693', 6, 12, { loop: 1, kbps: 64 }],
   tosse: ['2181', 0, .9], gemido: ['2110', 0, 3.9],
+  trovao1: ['0740', 5.4, 7.6], trovao2: ['0740', 55.6, 8.5], trovao3: ['0740', 123.6, 6.6], trovao4: ['0124', 28.6, 6.5], estouro: ['0740', 9.6, 4], chuva: ['1289', 10, 14, { loop: 1.5, kbps: 64 }], rajada1: ['0146', 12, 3.4], rajada2: ['0152', 9, 3.4],
   mastiga1: ['0862', .62, .75], mastiga2: ['0862', 2.02, .65], mastiga3: ['0862', 3.38, .65], bucho1: ['1280', 0, 1.9], bucho2: ['1281', 0, .75], arroto: ['0242', 0, 1.27], bafo: ['0285', 0, .74], moscas: ['0822', 1, 8, { loop: 1, kbps: 64 }], lama1: ['0495', 2.49, .45], lama2: ['0495', 3.83, .4], lama3: ['0495', 5.2, .37],
 };
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);

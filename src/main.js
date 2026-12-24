@@ -17,6 +17,7 @@ import { ModoFoto } from './modofoto.js';
 import { Cadeado } from './cadeado.js';
 import { LAYER, clamp, damp, pushOut, rayBoxes, v3 } from './util.js';
 
+document.querySelector('#ver').textContent = `versão ${__VERSAO__}`;
 const $ = (s) => document.querySelector(s), EYE = 1.66, CROUCH = 1.02, FOV = 68;
 const params = new URLSearchParams(location.search), dev = import.meta.env.DEV || params.has('teste');
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance' });
@@ -46,7 +47,7 @@ async function init() {
   zel = new Zelador(scene, await buildBody({ velho: true }), W.chair, snd); photo.hidden = zel; await sounds;
   pad.lock = new Cadeado(renderer, scene.environment, { abrir: unlock, som: (n) => (n === 'abre' ? snd.lock(true) : snd.disc()) });
   studio = new ModoFoto({ renderer, scene, cam, W, torch, snd, hide: [gun, handCam, photo.flash, muzzle], high: () => high, old: () => zel, actors: () => [ent, zel, glut].filter((a) => a.b.root.visible && a.state !== 'oculto'), get soft() { return OPT.soft; }, onExit: () => { G.state = 'pausa'; renderer.setRenderTarget(null); if (G.fromGame) return resume(); snd.menu(true); menu.open('pausa'); } });
-  await photo.archive(); W.ref.escrito(1); cam.layers.enable(LAYER.PHOTO); await renderer.compileAsync(scene, cam); cam.layers.disable(LAYER.PHOTO); W.ref.escrito(0); W.ref.all.visible = false;
+  await photo.archive(); W.ref.escrito(1); cam.layers.enable(LAYER.PHOTO); await renderer.compileAsync(scene, cam); cam.layers.disable(LAYER.PHOTO); W.ref.escrito(0); W.ref.all.visible = false; W.temp.all.visible = false;
   const b = $('#boot-ok'), slot = pending(); b.disabled = false; b.textContent = 'Continuar'; b.focus(); setQuality(); requestAnimationFrame(loop);
   b.onclick = async () => { OPT.soft = $('#soft').checked; applyOptions(); goFull(); snd.start(); snd.volume(OPT.vol); $('#boot').hidden = true; if (slot && await load(slot)) return; title(); };
 }
@@ -266,16 +267,23 @@ function story(dt) {
 }
 // O refeitório: a parede se escreve sozinha, a porta abre, a mesa espera a foto.
 const PAREDE = v3(38.66, 1.55, 1.48);
+const VENTO = { trovao: (f) => { snd.thunder(f); if (P.pos.x > 29) P.shake = Math.max(P.shake, f > .85 ? .16 : .05); }, rajada: (p, i) => { snd.gust(p, i >= 0 ? 1 : .5); if (i >= 0 && !G.seen.vento) { G.seen.vento = 1; W.temp.raio(1); } } };
+// Susto: depois de alguns segundos só de chuva, o raio cai no instante em que se encara a mensagem de frente. Uma vez só.
+function susto() {
+  if (G.seen.susto || !(G.wr > .62 || G.seen.escrito) || P.pos.z > 1.4) return; W.temp.calma(4); const d = cam.getWorldDirection(v3()), k = (PAREDE.z - cam.position.z) / d.z, x = cam.position.x + d.x * k; if (d.z < .8 || photo.k > .3 || Math.abs(x - PAREDE.x) > 1.5) { G.face = 0; return; } if ((G.face = (G.face ?? 0) + 1) < 8) return;
+  G.seen.susto = 1; W.temp.raio(1.25, 1); snd.crack(); G.cut = 1.1; P.shake = G.soft ? .3 : 1; G.openT = Math.max(G.openT ?? 0, 3.4);
+}
 function cantina(dt) {
-  W.ref.all.visible = W.ref.aberto && P.pos.x > 28; glut.b.solid.visible = W.ref.all.visible; W.ref.update(dt, performance.now() / 1000, G.soft); if (G.step === 'chave' && !G.seen.chave && G.t > 40 && !G.seen.chaveDica) { G.seen.chaveDica = 1; say('A cadeira de rodas. Se ele abria o portão, a chave ficou com ele.', 6); snd.creak(W.chair.position, 1); }
+  W.temp.update(dt, performance.now() / 1000, P.pos, G.soft, VENTO); scene.environmentIntensity = .012 + (P.pos.x > 29.6 && P.pos.z < 1.6 ? W.temp.clarao * .11 : 0); snd.rain(P.pos.x > 27 ? (P.pos.z > 1.6 ? .22 : clamp((P.pos.x - 26) / 5, .15, 1)) : 0);
+  W.ref.all.visible = W.ref.aberto && P.pos.x > 28; glut.b.solid.visible = W.ref.all.visible; W.ref.update(dt, performance.now() / 1000, G.soft); if (G.step === 'refeitorio') susto(); if (G.step === 'chave' && !G.seen.chave && G.t > 40 && !G.seen.chaveDica) { G.seen.chaveDica = 1; say('A cadeira de rodas. Se ele abria o portão, a chave ficou com ele.', 6); snd.creak(W.chair.position, 1); }
   if (G.step === 'volta' && (P.pos.z < 1.1 || G.t > 40)) return finish(); if (G.step !== 'refeitorio') return;
   if (P.pos.x > 34.6 && !G.seen.batida) { G.seen.batida = 1; const d = W.slams.find((q) => q.pos.x === 33); d.t = .75; d.ph = 0; d.f = 1.4; }
   if (!G.seen.escrito) {
-    const to = PAREDE.clone().sub(cam.position), L = to.length(), seen = P.pos.z < 1.5 && L < 6.5 && to.normalize().dot(cam.getWorldDirection(v3())) > .5; if (!G.wr && G.t > 5 && P.pos.x > 30 && (G.wetT = (G.wetT ?? 0) - dt) <= 0) { G.wetT = 3.2; obj('Um barulho molhado, no fim do corredor. Olhe a parede.'); snd.smear(PAREDE); }
+    const to = PAREDE.clone().sub(cam.position), L = to.length(), seen = P.pos.z < 1.5 && L < 4.6 && to.normalize().dot(cam.getWorldDirection(v3())) > .5; if (!G.wr && G.t > 5 && P.pos.x > 30 && (G.wetT = (G.wetT ?? 0) - dt) <= 0) { G.wetT = 3.2; obj('Um barulho molhado, no fim do corredor. Olhe a parede.'); snd.smear(PAREDE); }
     if (seen && !G.release && G.t > 2.5 && !G.wr) { G.wr = .001; G.cut = .6; say('...', 1); } if (G.wr) { const p = G.wr; G.wr = Math.min(1, G.wr + dt / 8.5); W.ref.escrito(G.wr * .999); if (Math.floor(p * 26) !== Math.floor(G.wr * 26)) snd.smear(PAREDE); if (G.wr >= 1) { G.seen.escrito = 1; G.openT = 2.6; sub4('parede').off = false; W.ref.escrito(1); say('“Eles vieram pelo cheiro.” ...Eles quem?', 5.5); } }
     return;
   }
-  if (!W.ref.aberto) { if ((G.openT = (G.openT ?? 0) - dt) <= 0) { W.ref.abrir(); it('refeitorio').off = true; sub4('mesa').off = false; snd.creak(v3(41, 1, 1.5), 1.3); obj('A porta do refeitório se abriu. Entre.'); G.auto = 1; } return; }
+  if (!W.ref.aberto) { if (!G.seen.susto && (G.waitT = (G.waitT ?? 0) + dt) < 9) return; if ((G.openT = (G.openT ?? 0) - dt) <= 0) { W.ref.abrir(); it('refeitorio').off = true; sub4('mesa').off = false; snd.creak(v3(41, 1, 1.5), 1.3); obj('A porta do refeitório se abriu. Entre.'); G.auto = 1; } return; }
   it('refeitorio').off = true; if (glut.state === 'oculto') { const foto = photo.photos.some((p) => p.subjects.some((s) => s.id === 'mesa')); if (P.pos.z > 2 && !G.seen.banquete) { G.seen.banquete = 1; say('Velas acesas. Comida quente. Nesta escola.', 5); } obj(foto ? 'Olhe a foto da mesa (Tab).' : P.pos.z > 1.8 ? 'Fotografe a mesa (Q).' : 'A porta do refeitório se abriu. Entre.'); }
   if (glut.state === 'caca') obj('Atire. A foto deu corpo a ele.');
   if (G.fed && (G.fed -= dt) <= 0) { G.fed = 0; goal('volta'); }

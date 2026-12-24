@@ -1,6 +1,6 @@
 // Som espacial em Web Audio nativo (HRTF + reverberação). Gravações CC0 do BigSoundBank, cortadas por tools/fetch-sounds.mjs,
 // com camadas sintetizadas; se um arquivo não carregar, a versão sintetizada assume.
-const NAMES = 'tiro engatilha seco carregador1 carregador2 carregador3 capsula1 capsula2 capsula3 disparo1 disparo2 foco porta1 porta2 porta3 porta4 armario1 armario2 armario3 armario4 range1 range2 range3 metal1 metal2 passo1 passo2 passo3 passo4 passo5 passo6 gota1 gota2 gota3 cadeado1 cadeado2 coracao lampada sussurro1 sussurro2 folego vento tensao neon fita tosse gemido grito1 grito2 grito_velho velho1 velho2 velho3 velho4 velho5 mastiga1 mastiga2 mastiga3 bucho1 bucho2 arroto rugido bafo moscas lama1 lama2 lama3'.split(' ');
+const NAMES = 'tiro engatilha seco carregador1 carregador2 carregador3 capsula1 capsula2 capsula3 disparo1 disparo2 foco porta1 porta2 porta3 porta4 armario1 armario2 armario3 armario4 range1 range2 range3 metal1 metal2 passo1 passo2 passo3 passo4 passo5 passo6 gota1 gota2 gota3 cadeado1 cadeado2 coracao lampada sussurro1 sussurro2 folego vento tensao neon fita tosse gemido grito1 grito2 grito_velho velho1 velho2 velho3 velho4 velho5 mastiga1 mastiga2 mastiga3 bucho1 bucho2 arroto rugido bafo moscas lama1 lama2 lama3 trovao1 trovao2 trovao3 trovao4 estouro chuva rajada1 rajada2'.split(' ');
 const any = (...a) => a[Math.floor(Math.random() * a.length)];
 export class Sound {
   // Baixa e decodifica durante o carregamento, antes do primeiro clique.
@@ -68,6 +68,10 @@ export class Sound {
   roar(pos, vol = 1) { this.play('bafo', { pos, ref: 3, vol: vol * 1.1, rate: .6, wet: .5 }); if (!this.play('rugido', { pos, ref: 4, vol: vol * 1.5, rate: .86 + Math.random() * .12, wet: .9 })) this.scream(); this.tone(70, 30, vol * .7, 1.2); }
   barefoot(pos) { this.play(any('lama1', 'lama2', 'lama3'), { pos, ref: 2.4, vol: .6, rate: .7, wet: .4 }); this.burst(90, 1, .5, .14, { type: 'lowpass', wet: .5 }); }
   smear(pos) { if (this.play(any('lama1', 'lama2', 'lama3'), { pos, ref: 2.6, vol: .75, rate: 1.25 + Math.random() * .5, wet: .8 })) return; this.burst(800, 3, .2, .2, { wet: .5 }); }
+  thunder(f) { const n = f > .85 ? 'trovao1' : any('trovao2', 'trovao3', 'trovao4'); if (!this.play(n, { vol: .5 + f * .9, rate: .9 + Math.random() * .15, wet: .5 })) { this.burst(120, .6, 1.1 * f, 3, { type: 'lowpass', end: 40, wet: 1 }); } if (f > .85) this.tone(48, 26, .6, 1.8); }
+  crack() { this.hush(); this.burst(3800, .5, 1.6, .16, { type: 'highpass' }); this.burst(1500, .4, 1.8, .5, { type: 'lowpass', end: 200, wet: 1.2 }); this.play('estouro', { vol: 2.8, wet: .6 }); this.play('estouro', { vol: 1.6, rate: .55 }); this.tone(95, 24, 1.2, 1.6, { wet: .5 }); }
+  gust(pos, k) { if (this.play(any('rajada1', 'rajada2'), { pos, ref: 2.6, vol: 1.3 * k, rate: .9 + Math.random() * .25, wet: .4 })) return; this.burst(500, .8, .5 * k, 2.4, { end: 1400 }); }
+  rain(k) { if (!this.c) return; if (!this.wet && k > 0) this.wet = this.play('chuva', { loop: true, vol: 0, low: 5200 }) ?? {}; if (this.wetK === k) return; this.wetK = k; this.wet?.g?.gain.setTargetAtTime(k * .5, this.c.currentTime, .6); }
   cough(pos) { this.play('tosse', { pos, ref: 2, vol: .7, rate: .82, wet: .6 }); }
   breath(k) { this.burst(620, 1.1, .1 + k * .16, .5, { end: 1300 }); this.burst(900, 1.1, .08 + k * .14, .62, { at: .62, end: 380 }); }
   scream() { if (this.play(any('grito1', 'grito2'), { to: this.pan, vol: 1.1, rate: .85 + Math.random() * .2 })) return; this.burst(1250, 5, .9, 1.5, { end: 420, to: this.pan || this.out }); this.tone(540, 170, .28, 1.4, { type: 'sawtooth', wet: 1.4 }); this.tone(571, 160, .24, 1.5, { type: 'sawtooth', wet: 1.4 }); }
