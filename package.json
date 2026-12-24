@@ -1,7 +1,7 @@
 {
   "name": "photophobia",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,7 @@
     "test:foto": "node tools/fototest.mjs a && node tools/fototest.mjs b",
     "test:som": "node tools/somtest.mjs",
     "test:toque": "node tools/toquetest.mjs toque && node tools/toquetest.mjs controle",
-    "test:refeitorio": "node tools/refeitoriotest.mjs a && node tools/refeitoriotest.mjs b && node tools/refeitoriotest.mjs c",
+    "test:refeitorio": "node tools/refeitoriotest.mjs a && node tools/refeitoriotest.mjs b && node tools/refeitoriotest.mjs c && node tools/refeitoriotest.mjs d",
     "test:tela": "node tools/telatest.mjs",
     "test:menu": "node tools/menutest.mjs",
     "assets": "node tools/fetch-assets.mjs"

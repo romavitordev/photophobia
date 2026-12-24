@@ -67,9 +67,12 @@ export class Sound {
   voice(n, pos) { this.hush(); this.said = this.play(`velho${n}`, { pos, ref: 2.4, vol: 1.5, wet: .35 }); return this.said?.dur ?? 4.5; }
   hush() { try { this.said?.s.stop(); } catch { /* já terminou */ } this.said = null; }
   leap(pos) { this.hush(); this.play('grito_velho', { vol: 1.35, wet: .7 }); this.sting(); }
+  regrab() { this.play('grito_velho', { vol: 1.05, rate: 1.08 + Math.random() * .14, wet: .7 }); this.pano(.4); }
   gore() { this.punch(.8, null, .6); this.play(any('lama1', 'lama2', 'lama3'), { vol: .8, rate: .8 }); this.play(any('osso1', 'osso2'), { vol: .6, rate: .85, at: .03 }); }
   eat(pos) { this.play(any('mastiga1', 'mastiga2', 'mastiga3'), { pos, ref: 2, vol: .95, rate: .62 + Math.random() * .14, wet: .5 }); if (Math.random() < .3) this.play(any('bucho1', 'bucho2', 'arroto', 'osso3'), { pos, ref: 2, vol: .7, rate: .7, wet: .5 }); }
   roar(pos, vol = 1) { this.play('bafo', { pos, ref: 3, vol: vol * 1.1, rate: .6, wet: .5 }); this.play('rugido', { pos, ref: 4, vol: vol * 1.5, rate: .86 + Math.random() * .12, wet: .9 }); this.grave(vol * .8, .45, pos); }
+  // O glutão se espremendo na porta: o batente range, a carne raspa e ele geme de esforço, cada vez mais agudo.
+  squeeze(pos, porta, k) { this.play(any('range1', 'range2', 'range3'), { pos: porta, ref: 2.8, vol: 1.1, rate: .55 + k * .2, wet: .7 }); this.play('gemido', { pos, ref: 2.8, vol: 1.2, rate: .62 + k * .22, wet: .5 }); for (let i = 0; i < 4; i++) this.play(any('lama1', 'lama2', 'lama3'), { pos: porta, ref: 2.4, vol: .85, rate: .5 + Math.random() * .2, wet: .4, at: .08 + i * .13 }); this.play(any('osso1', 'osso2', 'osso3'), { pos: porta, ref: 2.4, vol: .6, rate: .6, at: .3 }); this.grave(.5, .4, pos); }
   barefoot(pos) { this.play(any('lama1', 'lama2', 'lama3'), { pos, ref: 2.4, vol: .6, rate: .7, wet: .4 }); this.grave(.45, .85, pos); }
   // Passos de quem persegue: dá para saber de que lado e a que distância ela vem sem olhar para trás.
   chase(pos, run) { this.play(`passo${1 + Math.floor(Math.random() * 6)}`, { pos, ref: 2.8, vol: run ? 1.3 : .7, rate: .74 + Math.random() * .14, wet: .7 }); this.grave(run ? .5 : .25, .95, pos); }
