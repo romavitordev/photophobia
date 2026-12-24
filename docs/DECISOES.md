@@ -15,6 +15,9 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 - Há um velho na cadeira de rodas, visível só depois de fotografado de perto. Parece inofensivo, diz que é o zelador e que levou um tiro na cintura. Se o jogador se aproxima, ele salta e grita; um tiro na cabeça o mata na hora.
 - Portas batendo rápido são o sinal visual de que a assombração está no local.
 - O zelador faz parte do caminho obrigatório: a perseguição final só começa depois dele.
+- Além das almas de quem morreu, a escola virou um lugar paranormal que atrai outras criaturas, inclusive as que não morreram ali. O jogo conta isso com uma escrita de sangue que se faz sozinha na parede, nunca por documento.
+- O "CORRA" não encerra o jogo: depois dele é preciso achar a chave do portão de ferro. Do outro lado há um corredor escuro, com luzes piscando, que leva ao refeitório.
+- No refeitório há uma mesa grande com um banquete à luz de velas. Na foto vista na galeria, a comida é podridão, vermes e corpos, e um homem enorme, sem camisa, cinzento e sujo come dos pratos. Ao fechar a galeria ele passa a ser visível, levanta e ataca. Ele sempre esteve ali.
 - A senha da diretoria é girada em um cadeado antigo de quatro discos, não digitada.
 - O jogo roda em tela cheia por padrão; Esc fecha o que estiver aberto antes de pausar.
 - Munição é encontrada em caixas de munição.
@@ -37,6 +40,10 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 | Presença adulta, de camisa e calça | Corpo genérico, sem identidade | Quem é ela? |
 | Texto exato das falas do zelador e "Ele nem tinha uma arma.", dita depois do tiro | Liga o tiro ao orgulho e à culpa dele | O tom serve? Quem atirou no zelador, e quando? |
 | Zelador morto por tiro comum | A foto de perto já o materializou | Confirma a regra de materialização? |
+| Texto da parede: "Nós morremos aqui / Eles não / Vieram pelo cheiro", e "Estão com fome" só na foto | Separa vítimas e forasteiros sem dizer quem escreveu | O texto serve? Toca a pergunta 6; cuidado |
+| Chave do portão no chão, ao pé da cadeira de rodas | O zelador diz que abria o portão todo dia | O lugar serve? |
+| A perseguidora some na porta de entrada | Encerra a fuga e devolve o jogador ao portão | Por que ela some? |
+| Corpos adultos, sem identidade, no banquete | São de outro lugar, não vítimas do atentado | De onde vieram? |
 | Barra de tinta verde, avisos em português | Referência visual de escola pública brasileira | País, cidade e época |
 
 ## Cuidado com o tema

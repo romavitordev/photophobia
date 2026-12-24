@@ -1,6 +1,6 @@
 // Som espacial em Web Audio nativo (HRTF + reverberação). Gravações CC0 do BigSoundBank, cortadas por tools/fetch-sounds.mjs,
 // com camadas sintetizadas; se um arquivo não carregar, a versão sintetizada assume.
-const NAMES = 'tiro engatilha seco carregador1 carregador2 carregador3 capsula1 capsula2 capsula3 disparo1 disparo2 foco porta1 porta2 porta3 porta4 armario1 armario2 armario3 armario4 range1 range2 range3 metal1 metal2 passo1 passo2 passo3 passo4 passo5 passo6 gota1 gota2 gota3 cadeado1 cadeado2 coracao lampada sussurro1 sussurro2 folego vento tensao neon fita tosse gemido grito1 grito2 grito_velho velho1 velho2 velho3 velho4 velho5'.split(' ');
+const NAMES = 'tiro engatilha seco carregador1 carregador2 carregador3 capsula1 capsula2 capsula3 disparo1 disparo2 foco porta1 porta2 porta3 porta4 armario1 armario2 armario3 armario4 range1 range2 range3 metal1 metal2 passo1 passo2 passo3 passo4 passo5 passo6 gota1 gota2 gota3 cadeado1 cadeado2 coracao lampada sussurro1 sussurro2 folego vento tensao neon fita tosse gemido grito1 grito2 grito_velho velho1 velho2 velho3 velho4 velho5 mastiga1 mastiga2 mastiga3 bucho1 bucho2 arroto rugido bafo moscas lama1 lama2 lama3'.split(' ');
 const any = (...a) => a[Math.floor(Math.random() * a.length)];
 export class Sound {
   // Baixa e decodifica durante o carregamento, antes do primeiro clique.
@@ -64,6 +64,10 @@ export class Sound {
   hush() { try { this.said?.s.stop(); } catch { /* já terminou */ } this.said = null; }
   leap(pos) { this.hush(); this.play('grito_velho', { vol: 1.35, wet: .7 }); this.sting(); this.tone(60, 28, .9, 1.1); }
   gore() { this.burst(700, .8, .7, .22, { type: 'lowpass', end: 160 }); this.burst(2400, 1.5, .25, .12, { at: .03 }); }
+  eat(pos) { if (this.play(any('mastiga1', 'mastiga2', 'mastiga3'), { pos, ref: 2, vol: .95, rate: .62 + Math.random() * .14, wet: .5 })) { if (Math.random() < .3) this.play(any('bucho1', 'bucho2', 'arroto'), { pos, ref: 2, vol: .7, rate: .7, wet: .5 }); return; } for (let i = 0; i < 4; i++) this.burst(500 + Math.random() * 900, 3, .25, .07, { at: i * .09, to: this.pan || this.out }); }
+  roar(pos, vol = 1) { this.play('bafo', { pos, ref: 3, vol: vol * 1.1, rate: .6, wet: .5 }); if (!this.play('rugido', { pos, ref: 4, vol: vol * 1.5, rate: .86 + Math.random() * .12, wet: .9 })) this.scream(); this.tone(70, 30, vol * .7, 1.2); }
+  barefoot(pos) { this.play(any('lama1', 'lama2', 'lama3'), { pos, ref: 2.4, vol: .6, rate: .7, wet: .4 }); this.burst(90, 1, .5, .14, { type: 'lowpass', wet: .5 }); }
+  smear(pos) { if (this.play(any('lama1', 'lama2', 'lama3'), { pos, ref: 2.6, vol: .75, rate: 1.25 + Math.random() * .5, wet: .8 })) return; this.burst(800, 3, .2, .2, { wet: .5 }); }
   cough(pos) { this.play('tosse', { pos, ref: 2, vol: .7, rate: .82, wet: .6 }); }
   breath(k) { this.burst(620, 1.1, .1 + k * .16, .5, { end: 1300 }); this.burst(900, 1.1, .08 + k * .14, .62, { at: .62, end: 380 }); }
   scream() { if (this.play(any('grito1', 'grito2'), { to: this.pan, vol: 1.1, rate: .85 + Math.random() * .2 })) return; this.burst(1250, 5, .9, 1.5, { end: 420, to: this.pan || this.out }); this.tone(540, 170, .28, 1.4, { type: 'sawtooth', wet: 1.4 }); this.tone(571, 160, .24, 1.5, { type: 'sawtooth', wet: 1.4 }); }
@@ -74,7 +78,7 @@ export class Sound {
   }
   glitch() { for (let i = 0; i < 3 + Math.random() * 4; i++) this.burst(700 + Math.random() * 5200, 2 + Math.random() * 8, .1 + Math.random() * .16, .03 + Math.random() * .06, { at: i * .05 }); this.tone(90 + Math.random() * 900, 40, .07, .16, { type: 'square' }); }
   pick(ok) { this.burst(ok ? 900 : 2600, 5, ok ? .22 : .05, ok ? .09 : .03, { wet: ok ? .6 : 0 }); }
-  zap() { if (this.play('lampada', { pos: { x: 8, y: 2.8, z: 0 }, vol: .5, ref: 1.5 })) return; this.burst(4200, 6, .05, .05); }
+  zap(p) { if (this.play('lampada', { pos: p, vol: .5, ref: 1.5 })) return; this.burst(4200, 6, .05, .05); }
   listener(p, f) { const l = this.c?.listener; if (!l) return; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); } }
   entity(p, vol, tension) { if (!this.c) return; const t = this.c.currentTime; if (this.pan.positionX) { this.pan.positionX.value = p.x; this.pan.positionY.value = p.y; this.pan.positionZ.value = p.z; } this.ent.gain.setTargetAtTime(vol, t, .25); this.ten.gain.setTargetAtTime(tension, t, .5); }
 }

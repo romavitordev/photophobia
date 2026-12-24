@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildRefeitorio } from './refeitorio.js';
 import { buildLock } from './cadeado.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -11,6 +12,7 @@ export const ROOMS = [
   { id: 'corredor', x0: 0, x1: 30, z0: -1.5, z1: 1.5 },
   { id: 'sala3', x0: 4, x1: 13, z0: 1.5, z1: 8.5, door: v3(5.5, 0, 1.5) },
   { id: 'diretoria', x0: 16, x1: 22, z0: -6.8, z1: -1.5, door: v3(17.2, 0, -1.5) },
+  { id: 'refeitorio', x0: 35, x1: 47, z0: 1.5, z1: 9.5, door: v3(41, 0, 1.5) },
 ];
 
 export async function buildWorld(scene, renderer, code, onProgress) {
@@ -60,12 +62,15 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   wall('z', -T / 2, -1.6, 1.6); wall('z', 30 + T / 2, -1.6, 1.6, [{ a: -.9, b: .9, y1: 2.4 }]);
   wall('z', 4 - T / 2, 1.5, 8.6); wall('z', 13 + T / 2, 1.5, 8.6); wall('x', 8.5 + T / 2, 4, 13, [Win(5.6), Win(8.5), Win(11.4)]);
   wall('z', 16 - T / 2, -6.9, -1.5); wall('z', 22 + T / 2, -6.9, -1.5); wall('x', -6.8 - T / 2, 16, 22);
+  // Além do portão: a ala escura e o refeitório
+  wall('x', 1.5 + T / 2, 30.16, 47.1, [D(41)]); wall('x', -1.5 - T / 2, 30.16, 44); wall('z', 44 + T / 2, -1.6, 1.5);
+  wall('z', 35 - T / 2, 1.58, 9.6); wall('z', 47 + T / 2, 1.5, 9.6); wall('x', 9.5 + T / 2, 35, 47);
   mesh(mergeGeometries(walls), M.wall);
-  const slabs = ROOMS.map((q) => [q.x0 - T, q.x1 + (q.id === 'corredor' ? 5 : T), q.z0 - T, q.z1 + T]);
+  const slabs = ROOMS.map((q) => [q.x0 - T, q.x1 + (q.id === 'corredor' ? 14.2 : T), q.z0 - T, q.z1 + T]);
   mesh(mergeGeometries(slabs.map(([a, b, c, d]) => boxG(a, b, -.1, 0, c, d))), M.floor); mesh(mergeGeometries(slabs.map(([a, b, c, d]) => boxG(a, b, H, H + .1, c, d))), M.ceil);
   // Vigas e rodapé quebram a geometria do corredor
-  const beams = [], skirt = []; for (let x = 3.6; x < 30; x += 5.3) beams.push(boxG(x, x + .28, H - .32, H, -1.5, 1.5));
-  mesh(mergeGeometries(beams), M.ceil); for (const [a, b, z] of [[0, 5, 1.5], [6, 30, 1.5], [0, 16.7, -1.5], [17.7, 30, -1.5]]) skirt.push(boxG(a, b, 0, .12, z - .02 * Math.sign(z) - .01, z + .01));
+  const beams = [], skirt = []; for (let x = 3.6; x < 30; x += 5.3) beams.push(boxG(x, x + .28, H - .32, H, -1.5, 1.5)); for (const x of [31.6, 36, 39.6, 43]) beams.push(boxG(x, x + .28, H - .32, H, -1.5, 1.5));
+  mesh(mergeGeometries(beams), M.ceil); for (const [a, b, z] of [[0, 5, 1.5], [6, 30, 1.5], [30.16, 40.5, 1.5], [41.5, 44, 1.5], [0, 16.7, -1.5], [17.7, 30, -1.5], [30.16, 44, -1.5]]) skirt.push(boxG(a, b, 0, .12, z - .02 * Math.sign(z) - .01, z + .01));
   mesh(mergeGeometries(skirt), M.wood);
   const pipe = new THREE.CylinderGeometry(.045, .045, 30, 10).rotateZ(Math.PI / 2); mesh(pipe, M.metal, 15, H - .42, -1.36); mesh(pipe, M.metal, 15, H - .55, -1.4);
 
@@ -77,17 +82,17 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   const dir = doorLeaf(); dir.position.set(16.71, 0, -1.58); scene.add(dir); frame(17.2, -1.58);
   W.doors.dir = { obj: dir, box: collide(16.7, 17.7, 0, 2.15, -1.64, -1.52), target: 0 };
   const lock = new THREE.Group(); const bl = buildLock(); bl.scale.setScalar(.05); lock.add(bl); mesh(new THREE.BoxGeometry(.2, .035, .02), M.dark, 0, .075, -.022, lock); lock.position.set(.86, 1.12, .062); W.lockModel = bl; dir.add(lock); W.doors.lock = lock;
-  for (const [x, s] of [[11.5, -1], [24.5, -1], [21, 1], [27, 1]]) { const d = doorLeaf(); d.position.set(x - .49, 0, s * 1.475); scene.add(d); frame(x, s * 1.5);
+  for (const [x, s] of [[11.5, -1], [24.5, -1], [27, 1], [33, 1], [36.6, -1]]) { const d = doorLeaf(); d.position.set(x - .49, 0, s * 1.475); scene.add(d); frame(x, s * 1.5);
     const voidP = new THREE.Mesh(new THREE.PlaneGeometry(.99, 2.14), VOID); voidP.position.set(x, 1.07, s * 1.4985); voidP.rotation.y = s > 0 ? Math.PI : 0; scene.add(voidP); W.slams.push({ kind: 'porta', obj: d, base: 0, open: s * .95, shut: 0, pos: v3(x, 1.2, s * 1.4), t: 0, ph: 0 }); }
   const gate = new THREE.Group(); for (let i = 0; i <= 12; i++) mesh(new THREE.CylinderGeometry(.013, .013, 2.4, 8), M.metal, 0, 1.2, -.9 + i * .15, gate); for (const y of [.12, 1.1, 2.3]) mesh(new THREE.BoxGeometry(.04, .05, 1.8), M.metal, 0, y, 0, gate); gate.position.set(30.05, 0, 0); scene.add(gate);
   W.doors.gate = { obj: gate, box: collide(29.98, 30.12, 0, 2.4, -.9, .9, true) };
   for (const s of [-1, 1]) { const d = doorLeaf(.95, 2.3); d.position.set(.03, 0, s * .97); d.rotation.y = s * Math.PI / 2; scene.add(d); }
   const sign = (t, x, y, z, ry, w = .5) => { const o = mesh(new THREE.PlaneGeometry(w, w * .3125), new THREE.MeshStandardMaterial({ map: P.plate(t), roughness: .55 }), x, y, z); o.rotation.y = ry; };
-  sign('SALA 3', 5.5, 2.42, 1.49, Math.PI); sign('DIRETORIA', 17.2, 2.42, -1.49, 0); sign('BIBLIOTECA', 11.5, 2.42, -1.49, 0); sign('ENFERMARIA', 24.5, 2.42, -1.49, 0); sign('GINÁSIO', 27, 2.42, 1.49, Math.PI);
+  sign('SALA 3', 5.5, 2.42, 1.49, Math.PI); sign('DIRETORIA', 17.2, 2.42, -1.49, 0); sign('BIBLIOTECA', 11.5, 2.42, -1.49, 0); sign('ENFERMARIA', 24.5, 2.42, -1.49, 0); sign('DEPÓSITO', 33, 2.42, 1.49, Math.PI); sign('COZINHA', 36.6, 2.42, -1.49, 0); sign('GINÁSIO', 27, 2.42, 1.49, Math.PI);
 
   // --- Armários
-  const lk = [], lkD = []; const lockers = (x0, n, s) => { for (let i = 0; i < n; i++) { const x = x0 + i * .4, z = s * 1.28; const ajar = r() < .12; if (ajar) { const a = s * (.35 + r() * .8), parts = [boxG(0, .38, .06, 1.84, -.01, .01)]; for (let k = 0; k < 4; k++) parts.push(boxG(.09, .29, 1.55 + k * .05, 1.562 + k * .05, -s * .016 - .004, -s * .016 + .004)); const d = mesh(mergeGeometries(parts), M.metal, x - .19, 0, z - s * .222); d.rotation.y = a; const vo = new THREE.Mesh(new THREE.PlaneGeometry(.36, 1.76), VOID); vo.position.set(x, .95, z - s * .2065); vo.rotation.y = s > 0 ? Math.PI : 0; scene.add(vo); W.slams.push({ kind: 'armario', obj: d, base: a, open: s * 1.5, shut: 0, pos: v3(x, 1.2, z - s * .3), t: 0, ph: 0 }); } else lk.push(boxG(x - .19, x + .19, .06, 1.84, z - s * .22 - .01, z - s * .22 + .01)); lk.push(boxG(x - .198, x + .198, 0, 1.9, z - .205, z + .205)); if (!ajar) for (let k = 0; k < 4; k++) lkD.push(boxG(x - .1, x + .1, 1.55 + k * .05, 1.562 + k * .05, z - s * .236 - .004, z - s * .236 + .004)); } collide(x0 - .2, x0 + n * .4 - .2, 0, 1.9, Math.min(s * 1.05, s * 1.5), Math.max(s * 1.05, s * 1.5)); };
-  lockers(2.2, 17, -1); lockers(7.2, 24, 1); lockers(19, 9, -1);
+  const R0 = r, lk = [], lkD = []; const lockers = (x0, n, s, r = rng(42 + n)) => { for (let i = 0; i < n; i++) { const x = x0 + i * .4, z = s * 1.28; const ajar = r() < .12; if (ajar) { const a = s * (.35 + r() * .8), parts = [boxG(0, .38, .06, 1.84, -.01, .01)]; for (let k = 0; k < 4; k++) parts.push(boxG(.09, .29, 1.55 + k * .05, 1.562 + k * .05, -s * .016 - .004, -s * .016 + .004)); const d = mesh(mergeGeometries(parts), M.metal, x - .19, 0, z - s * .222); d.rotation.y = a; const vo = new THREE.Mesh(new THREE.PlaneGeometry(.36, 1.76), VOID); vo.position.set(x, .95, z - s * .2065); vo.rotation.y = s > 0 ? Math.PI : 0; scene.add(vo); W.slams.push({ kind: 'armario', obj: d, base: a, open: s * 1.5, shut: 0, pos: v3(x, 1.2, z - s * .3), t: 0, ph: 0 }); } else lk.push(boxG(x - .19, x + .19, .06, 1.84, z - s * .22 - .01, z - s * .22 + .01)); lk.push(boxG(x - .198, x + .198, 0, 1.9, z - .205, z + .205)); if (!ajar) for (let k = 0; k < 4; k++) lkD.push(boxG(x - .1, x + .1, 1.55 + k * .05, 1.562 + k * .05, z - s * .236 - .004, z - s * .236 + .004)); } collide(x0 - .2, x0 + n * .4 - .2, 0, 1.9, Math.min(s * 1.05, s * 1.5), Math.max(s * 1.05, s * 1.5)); };
+  lockers(2.2, 17, -1, R0); lockers(7.2, 24, 1, R0); lockers(19, 9, -1, R0); lockers(38.2, 11, -1);
   mesh(mergeGeometries(lk), M.metal); mesh(mergeGeometries(lkD), M.metal);
 
   // --- Modelos escaneados
@@ -138,6 +143,11 @@ export async function buildWorld(scene, renderer, code, onProgress) {
     g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(1.25); scene.add(g); const n = W.ammo.length; W.ammo.push({ id: 'municao', n, pos: v3(x, y + .04, z), label: 'Pegar munição 9 mm', obj: g, where });
   };
   ammo(12.45, 0, 2.05, -.7, 'no canto da sala 3'); ammo(18.42, topOf(cx) + .002, 1.2, 2.9, 'na caixa de papelão em frente à diretoria'); ammo(21.25, topOf(gav) + .002, -6.38, .25, 'no gaveteiro da diretoria'); ammo(27.1, 0, -1.15, .5, 'no fim do corredor');
+  W.key = new THREE.Group(); { const ring = new THREE.TorusGeometry(.024, .0022, 8, 32), kb = [new THREE.TorusGeometry(.0105, .003, 8, 22).translate(0, -.011, 0), new THREE.CylinderGeometry(.0028, .0028, .05, 10).translate(0, -.045, 0), new THREE.BoxGeometry(.011, .012, .0026).translate(.006, -.061, 0), new THREE.BoxGeometry(.007, .005, .0026).translate(.004, -.05, 0)], kg = mergeGeometries(kb.map((g) => g.toNonIndexed())); mesh(ring, brass, 0, 0, 0, W.key); for (const [a, s] of [[.5, 1.25], [1.5, .9], [2.3, .8]]) { const o = mesh(kg, a < 1 ? M.metal : brass, Math.cos(a) * -.022, Math.sin(a) * -.022, 0, W.key); o.rotation.z = a - Math.PI / 2; o.scale.setScalar(s); } W.key.rotation.set(-Math.PI / 2, 0, .4); W.key.scale.setScalar(1.8); W.key.visible = false; scene.add(W.key); }
+  for (const [x, z, s] of [[34.6, .3, 1.1], [39.4, -.3, .8], [42.8, .4, .7]]) { const o = mesh(new THREE.CircleGeometry(s, 40), new THREE.MeshStandardMaterial({ color: 0x050606, roughness: .06, transparent: true, opacity: .72, alphaMap: P.puddle(Math.round(x)), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), x, .004, z); o.rotation.x = -Math.PI / 2; o.castShadow = false; }
+  { const q = rng(77); for (let i = 0; i < 16; i++) { const s = i % 2 ? -1 : 1, w = .8 + q() * 1.6, x = 30.8 + q() * 12.6; if (s > 0 && x > 36.4 && x < 41.8) continue; const o = mesh(new THREE.PlaneGeometry(w, w * 1.3), decal({ map: P.stain(i % 6 + 1), opacity: .9 }), x, H - w * .6, s * 1.494); o.rotation.y = s > 0 ? Math.PI : 0; o.castShadow = false; } for (const [x, z, l] of [[32.2, -.5, 1.2], [35.3, .6, .8], [40.1, -.8, 1.1]]) { const c = new THREE.CatmullRomCurve3([v3(x, H, z), v3(x + .04, H - l * .35, z + .03), v3(x - .05, H - l * .75, z - .02), v3(x + .06, H - l, z + .05)]); mesh(new THREE.TubeGeometry(c, 20, .007, 6), M.dark); } }
+  { const c = put('SchoolChair_01', 34.9, .3, -.95, 0); c.rotation.set(-1.5, 0, 2.4); }
+  W.puddle = P.puddle; buildRefeitorio(W, { scene, M, mesh, boxG, collide, decal, put, solid, doorLeaf, frame, sign, ammo });
   W.interact.push(...W.ammo);
 
   // --- Papéis
@@ -164,6 +174,10 @@ export async function buildWorld(scene, renderer, code, onProgress) {
     if (x > 25) { const l = new THREE.SpotLight(0xd8e2c8, 0, 6, .5, .8, 2); l.position.set(25.7, H - .3, .2); l.target.position.set(25.6, 0, .55); scene.add(l, l.target); W.chairLamp = { l, tm, power: 70, dead: true, chair: true }; W.lamps.push(W.chairLamp); }
     if (on) { const l = new THREE.SpotLight(0xc4dccd, 0, 9, 1.15, .9, 2); l.position.set(x, H - .46, 0); l.target.position.set(x, 0, 0); l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; l.shadow.bias = -.002; scene.add(l, l.target); W.lamps.push({ l, tm, power: 13 }); }
   }
+  // Luminárias da ala escura. As lâmpadas do corredor principal, já queimadas, são reaproveitadas aqui para não somar luzes à cena.
+  const novas = []; for (const x of [33.2, 37.6, 41.6]) { const f = new THREE.Group(); mesh(new THREE.BoxGeometry(1.25, .06, .2), M.white, 0, 0, 0, f); const tm = new THREE.MeshStandardMaterial({ color: 0x55575a, emissive: 0xcfe4d8, emissiveIntensity: 0, roughness: .4 }); for (const z of [-.05, .05]) mesh(new THREE.CylinderGeometry(.014, .014, 1.18, 10).rotateZ(Math.PI / 2), tm, 0, -.05, z, f).castShadow = false; f.position.set(x, H - .36, 0); if (x === 37.6) f.rotation.z = .13; scene.add(f); novas.push({ x, tm }); }
+  const extra = new THREE.SpotLight(0xc4dccd, 0, 9, 1.15, .9, 2); extra.position.set(37.6, H - .46, 0); extra.target.position.set(37.6, 0, 0); scene.add(extra, extra.target);
+  W.ala = () => { const velhas = W.lamps, ls = [velhas[0].l, extra, velhas[1].l]; velhas.forEach((q) => { q.tm.emissiveIntensity = 0; }); W.lamps = novas.map(({ x, tm }, i) => { const l = ls[i]; l.color.setHex(0xc4dccd); l.angle = 1.15; l.penumbra = .9; l.distance = 9; l.position.set(x, H - .46, 0); l.target.position.set(x, 0, 0); if (l.castShadow) l.shadow.needsUpdate = true; return { l, tm, power: 15, pisca: i + 1 }; }); };
   const ex = mesh(new THREE.PlaneGeometry(.5, .17), new THREE.MeshStandardMaterial({ color: 0x220303, emissive: 0xff2412, emissiveMap: P.plate('SAÍDA'), emissiveIntensity: .8 }), 29.96, 2.62, 0); ex.rotation.y = -Math.PI / 2; const el = new THREE.PointLight(0xff2a14, .7, 6, 2); el.position.set(29.6, 2.5, 0); scene.add(el);
 
   // --- O que a câmera reconhece
@@ -173,6 +187,8 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   S('documento', 19.35, top, -4.5, .3, 2.2, 'Solicitação de encerramento', 'Minha assinatura. Tem algo escrito embaixo, pequeno demais para ler daqui.', v3(0, 1, 0));
   S('relogio', 12.98, 2.45, 4.6, .4, 7, 'Marca na parede da sala 3', 'Um círculo limpo na tinta. Alguma coisa ficou pendurada aqui por muito tempo.', v3(-1, 0, 0));
   S('cadeira', 25.6, .75, .75, .6, 6, 'Cadeira de rodas', 'Vazia. Mas o assento está afundado, como se tivesse alguém.', null);
-  W.interact.push({ id: 'aviso', pos: v3(3, 1.55, 1.45), label: 'Aviso colado na parede — fotografe para ler', passive: true }, { id: 'cadeado', pos: v3(17.6, 1.15, -1.45), label: 'Cadeado de segredo' }, { id: 'pistola', pos: v3(20.05, .85, -4.62), label: 'Pegar a pistola' }, { id: 'arquivo', pos: v3(19.72, .82, -4.42), label: 'Pegar a fotografia do arquivo' }, { id: 'documento', pos: v3(19.35, .82, -4.5), label: 'Documento — fotografe para ler', passive: true }, { id: 'portao', pos: v3(29.9, 1.1, 0), label: 'Portão' }, { id: 'entrada', pos: v3(.05, 1.1, 0), label: 'Porta de entrada' });
+  S('mesa', 41, .95, 5.7, 2.2, 9, 'Refeitório', 'Não havia nada disso na mesa quando eu fotografei. Nem ele.', null);
+  S('parede', 38.66, 1.55, 1.48, 1, 6, 'Escrita na parede', 'Quem escreveu separa os que morreram aqui dos que vieram depois. A última linha só existe na foto.', v3(0, 0, -1)); W.subjects.slice(-2).forEach((s) => (s.off = true));
+  W.interact.push({ id: 'refeitorio', pos: v3(41.4, 1.1, 1.5), label: 'Porta do refeitório' }, { id: 'chave', pos: v3(), label: 'Pegar o molho de chaves', off: true }, { id: 'aviso', pos: v3(3, 1.55, 1.45), label: 'Aviso colado na parede — fotografe para ler', passive: true }, { id: 'cadeado', pos: v3(17.6, 1.15, -1.45), label: 'Cadeado de segredo' }, { id: 'pistola', pos: v3(20.05, .85, -4.62), label: 'Pegar a pistola' }, { id: 'arquivo', pos: v3(19.72, .82, -4.42), label: 'Pegar a fotografia do arquivo' }, { id: 'documento', pos: v3(19.35, .82, -4.5), label: 'Documento — fotografe para ler', passive: true }, { id: 'portao', pos: v3(29.9, 1.1, 0), label: 'Portão' }, { id: 'entrada', pos: v3(.05, 1.1, 0), label: 'Porta de entrada' });
   W.M = M; W.moon = moon; return W;
 }

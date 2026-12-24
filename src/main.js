@@ -11,6 +11,8 @@ import { cookie } from './paper.js';
 import { Menu } from './menu.js';
 import * as save from './save.js';
 import { Zelador } from './zelador.js';
+import { Glutao } from './glutao.js';
+import { assar, matCadaver } from './refeitorio.js';
 import { ModoFoto } from './modofoto.js';
 import { Cadeado } from './cadeado.js';
 import { LAYER, clamp, damp, pushOut, rayBoxes, v3 } from './util.js';
@@ -19,18 +21,18 @@ const $ = (s) => document.querySelector(s), EYE = 1.66, CROUCH = 1.02, FOV = 68;
 const params = new URLSearchParams(location.search), dev = import.meta.env.DEV || params.has('teste');
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, .03, 60); scene.add(cam);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, .03, 60); scene.add(cam); cam.layers.enable(LAYER.EYE);
 const snd = new Sound(); let code = String(1000 + Math.floor(Math.random() * 9000));
 const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .012;
 
 const P = { pos: v3(1.6, 0, 0), vel: v3(), yaw: -Math.PI / 2, pitch: 0, h: EYE, hp: 100, bob: 0, camUp: false, shake: 0, kick: 0 };
 const G = { state: 'boot', time: 0, gun: false, mag: 0, reserve: 0, reload: 0, swap: 0, step: 'inicio', t: 0, lampT: 0, hurt: 0, soft: false, seen: {} };
 const keys = {}, sub = { t: 0 };
-let W, ent, zel, studio, photo, post, torch, bounce, dust, gun, handCam, muzzle, high = true;
+let W, ent, zel, glut, studio, photo, post, torch, bounce, dust, gun, handCam, muzzle, high = true;
 
-const GOALS = { inicio: 'Encontre a diretoria.', cadeado: 'A diretoria está trancada. Descubra o segredo do cadeado.', codigo: 'Leia o segredo na foto (Tab) e abra a diretoria.', diretoria: 'Registre o que restou do inquérito na diretoria.', sair: 'Volte ao corredor.', confronto: 'Use o visor para encontrá-la. Fotografe para dar corpo. Só então atire.', registro: 'Fotografe-a uma última vez.', cadeira: 'Alguém está na cadeira de rodas, no fim do corredor. Fotografe-a de perto (Q).', fim: 'Saia por onde entrou.', fuga: 'CORRA.' };
+const GOALS = { inicio: 'Encontre a diretoria.', cadeado: 'A diretoria está trancada. Descubra o segredo do cadeado.', codigo: 'Leia o segredo na foto (Tab) e abra a diretoria.', diretoria: 'Registre o que restou do inquérito na diretoria.', sair: 'Volte ao corredor.', confronto: 'Use o visor para encontrá-la. Fotografe para dar corpo. Só então atire.', registro: 'Fotografe-a uma última vez.', cadeira: 'Alguém está na cadeira de rodas, no fim do corredor. Fotografe-a de perto (Q).', fim: 'Saia por onde entrou.', fuga: 'CORRA.', chave: 'Ache a chave do portão de ferro.', refeitorio: 'Siga pelo corredor atrás do portão.', volta: 'Saia do refeitório.' };
 const say = (text, t = 4.5) => { $('#sub').textContent = text; sub.t = t; };
-const SAFE = ['inicio', 'cadeado', 'codigo', 'diretoria', 'sair', 'cadeira', 'fim'];
+const SAFE = ['inicio', 'cadeado', 'codigo', 'diretoria', 'sair', 'cadeira', 'fim', 'chave', 'refeitorio', 'volta'];
 const goal = (s) => { if (s !== G.step && SAFE.includes(s)) G.auto = 1; G.step = s; G.t = 0; $('#obj').textContent = GOALS[s]; };
 
 async function init() {
@@ -40,12 +42,21 @@ async function init() {
   torch = new THREE.SpotLight(0xffe9c9, 0, 26, .54, .6, 1.75); torch.map = cookie(); torch.castShadow = true; torch.shadow.mapSize.set(1024, 1024); torch.shadow.camera.near = .12; torch.shadow.bias = -.0008; torch.shadow.normalBias = .012; scene.add(torch, torch.target);
   bounce = new THREE.PointLight(0xffe2bd, 0, 7, 1.8); scene.add(bounce); muzzle = new THREE.PointLight(0xffb066, 0, 12, 1.8); scene.add(muzzle);
   dust = makeDust(); makeHands(); photo.dim = [torch, bounce];
+  glut = new Glutao(scene, await buildBody({ gordo: true }), W, snd); glut.nome = 'O glutão'; corpses(body);
   zel = new Zelador(scene, await buildBody({ velho: true }), W.chair, snd); photo.hidden = zel; await sounds;
   pad.lock = new Cadeado(renderer, scene.environment, { abrir: unlock, som: (n) => (n === 'abre' ? snd.lock(true) : snd.disc()) });
-  studio = new ModoFoto({ renderer, scene, cam, W, torch, snd, hide: [gun, handCam, photo.flash, muzzle], high: () => high, old: () => zel, actors: () => [ent, zel].filter((a) => a.b.root.visible), get soft() { return OPT.soft; }, onExit: () => { G.state = 'pausa'; renderer.setRenderTarget(null); if (G.fromGame) return resume(); snd.menu(true); menu.open('pausa'); } });
-  await photo.archive(); await renderer.compileAsync(scene, cam);
+  studio = new ModoFoto({ renderer, scene, cam, W, torch, snd, hide: [gun, handCam, photo.flash, muzzle], high: () => high, old: () => zel, actors: () => [ent, zel, glut].filter((a) => a.b.root.visible && a.state !== 'oculto'), get soft() { return OPT.soft; }, onExit: () => { G.state = 'pausa'; renderer.setRenderTarget(null); if (G.fromGame) return resume(); snd.menu(true); menu.open('pausa'); } });
+  await photo.archive(); W.ref.escrito(1); cam.layers.enable(LAYER.PHOTO); await renderer.compileAsync(scene, cam); cam.layers.disable(LAYER.PHOTO); W.ref.escrito(0); W.ref.all.visible = false;
   const b = $('#boot-ok'), slot = pending(); b.disabled = false; b.textContent = 'Continuar'; b.focus(); setQuality(); requestAnimationFrame(loop);
   b.onclick = async () => { OPT.soft = $('#soft').checked; applyOptions(); goFull(); snd.start(); snd.volume(OPT.vol); $('#boot').hidden = true; if (slot && await load(slot)) return; title(); };
+}
+// Corpos do banquete: adultos sem identidade. Nenhum representa uma vítima do atentado.
+function corpses(body) {
+  const m = matCadaver(), R = (B, n, x, y = 0, z = 0) => B[n].rotation.set(x, y, z), t = W.ref, y0 = W.ref.corpo.y;
+  const deitado = assar(body, (B) => { B.hips.position.y = .98; for (const n in B) R(B, n, 0); R(B, 'head', -.25, .9, .1); R(B, 'neck', -.15); R(B, 'armL', .1, 0, .5); R(B, 'elbowL', -.5); R(B, 'armR', -.3, 0, -1.25); R(B, 'elbowR', -.25); R(B, 'hipL', -.12, 0, .1); R(B, 'kneeL', .3); R(B, 'hipR', -.05, 0, -.16); R(B, 'kneeR', .12); });
+  deitado.rotateX(-Math.PI / 2); deitado.translate(0, .12, .95); t.cadaver(deitado, m, -.05, 0, -.02, Math.PI / 2 + .06);
+  const caido = (d) => assar(body, (B) => { B.hips.position.y = .53; for (const n in B) R(B, n, 0); R(B, 'spine', .45); R(B, 'chest', .55); R(B, 'neck', .3); R(B, 'head', .1, d * .8, d * .2); for (const [k, s] of [['L', 1], ['R', -1]]) { R(B, 'hip' + k, -1.5, 0, s * .12); R(B, 'knee' + k, 1.45); R(B, 'arm' + k, -1.5 - s * d * .2, 0, s * .35); R(B, 'elbow' + k, -.7 - s * .3, 0, -s * .5); } });
+  const a = caido(1), b = caido(-1), seat = (g, x, z, ry) => t.cadaver(g, m, x, -y0, z, ry); seat(a, -1.29, -1.08, .05); seat(b, 2.14, -1.08, -.1); seat(b, -2.14, 1.1, Math.PI + .1); seat(a, 3.98, 0, -Math.PI / 2);
 }
 function setQuality() { high = OPT.q === 'alta' && !params.has('leve'); torch.shadow.mapSize.setScalar(high ? 2048 : 1024); torch.shadow.map?.dispose(); torch.shadow.map = null; resize(true); }
 function resize(rebuild) { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, high ? 1.5 : 1) * (high ? 1 : .75); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (rebuild === true || !post) { post?.dispose(); post = new Post(renderer, scene, cam, high); } post.size(w, h, pr); }
@@ -76,7 +87,7 @@ function bindOptions(n) {
 }
 const menu = new Menu({
   objetivos: GOALS, opcoes: bindOptions, som: (k) => (k === 'falha' ? snd.glitch() : snd.pick(k === 'escolhe')), novo: begin, continuar: resume, foto: photoMode, sair: () => location.reload(),
-  podeSalvar: () => (G.saving ? 'Salvando.' : SAFE.includes(G.step) && !ent.physical && !G.release && !zel.busy ? null : 'Agora não. Ela está aqui.'),
+  podeSalvar: () => (G.saving ? 'Salvando.' : SAFE.includes(G.step) && !ent.physical && !G.release && !zel.busy && !glut.busy ? null : 'Agora não. Ela está aqui.'),
   carregar: (slot) => (G.playing ? (sessionStorage.setItem('ph-load', slot), location.reload()) : load(slot)), // no meio do jogo, recarrega para partir de um mundo limpo
   salvar: async (slot) => { const e = await saveTo(slot); if (e) menu.show('aviso', e); else resume(); },
 });
@@ -97,8 +108,9 @@ async function load(slot) {
   photo.photos = save.unpackPhotos(s.photos); if (photo.photos.length) showOnLcd(photo.photos.at(-1).url); if (s.gun) { it('pistola').off = true; W.pistol.visible = false; } if (s.archive) { it('arquivo').off = true; W.archivePrint.visible = false; }
   W.ammo.forEach((i, n) => { if (s.ammo?.[n]) { i.off = true; i.obj.visible = false; } }); if (G.seen.velho) zel.state = 'fim';
   if (s.step === 'fim' && !G.seen.velho) s.step = 'cadeira'; // salvamentos de antes desta etapa
-  goal(s.step); G.auto = 0; if (['diretoria', 'sair', 'cadeira', 'fim'].includes(s.step)) { it('cadeado').off = true; W.doors.lock.visible = false; W.doors.dir.box.off = true; W.doors.dir.target = W.doors.dir.obj.rotation.y = 1.7; }
-  if (['sair', 'cadeira', 'fim'].includes(s.step)) W.lamps.forEach((l) => (l.dead = true)); if (s.step === 'sair') { ent.hp = 100; ent.appear(26, 0, 'espreita'); } if (s.gun && !s.mag && !s.reserve) resupply(); return true;
+  if (G.seen.escrito) { W.ref.escrito(1); sub4('parede').off = false; W.ref.abrir(true); sub4('mesa').off = !!G.seen.glutao; } if (G.seen.glutao) { W.ref.podre(true); glut.gone(); W.ref.bancoSolido(false); }
+  goal(s.step); G.auto = 0; if (['diretoria', 'sair', 'cadeira', 'fim', 'chave', 'refeitorio', 'volta'].includes(s.step)) { it('cadeado').off = true; W.doors.lock.visible = false; W.doors.dir.box.off = true; W.doors.dir.target = W.doors.dir.obj.rotation.y = 1.7; }
+  if (['sair', 'cadeira', 'fim', 'chave', 'refeitorio', 'volta'].includes(s.step)) W.lamps.forEach((l) => (l.dead = true)); if (s.step === 'chave') deixaChave(); if (['refeitorio', 'volta'].includes(s.step)) abrePortao(true); if (s.step === 'sair') { ent.hp = 100; ent.appear(26, 0, 'espreita'); } if (s.gun && !s.mag && !s.reserve) resupply(); return true;
 }
 // Câmera da tela inicial: três cantos da escola; nas falhas de sinal, algo aparece no corredor.
 const SHOTS = [[3.2, 1.55, .35, 15, 1.35, 0], [12.4, 1.6, 7.4, 5, 1.2, 3.6], [27.5, 1.3, -.4, 16, 1.4, .1]];
@@ -121,7 +133,8 @@ addEventListener('beforeunload', (e) => { if (G.state === 'jogo' && !dev) e.prev
 addEventListener('keydown', (e) => { if (e.code === 'Escape') escDown = true; }, true);
 addEventListener('keyup', (e) => { if (e.code !== 'Escape') return; escDown = false; if (wantLock) { wantLock = false; if (G.state === 'jogo') lockMouse(); } }, true);
 const overlay = (s) => { G.state = s; document.exitPointerLock?.(); photo.raise(false); G.ads = false; for (const k in keys) keys[k] = false; };
-const back = () => { photo.gallery.open(false); pad.lock.hide(); W.lockModel.userData.dials.forEach((d, i) => (d.rotation.x = pad.lock.goal[i])); $('#hud').hidden = false; G.state = 'jogo'; lockMouse(); };
+const sub4 = (id) => W.subjects.find((s) => s.id === id);
+const back = () => { const viu = G.state === 'galeria'; photo.gallery.open(false); pad.lock.hide(); W.lockModel.userData.dials.forEach((d, i) => (d.rotation.x = pad.lock.goal[i])); $('#hud').hidden = false; G.state = 'jogo'; lockMouse(); if (viu) despertar(); };
 
 addEventListener('resize', () => post && resize());
 addEventListener('keydown', (e) => {
@@ -148,8 +161,10 @@ function use() {
   if (i.id === 'pistola') { i.off = true; W.pistol.visible = false; G.gun = true; G.mag = 8; G.reserve += 4; G.swap = .5; snd.reload(); say('Oito no carregador, quatro soltos. Torcia para nunca mais precisar. Botão direito mira.', 6); G.creak = 3; }
   if (i.id === 'arquivo') { i.off = true; W.archivePrint.visible = false; photo.addArchive(); say('Uma foto da sala 3, do dia da perícia. Está no cartão. Dá para comparar.'); }
   if (i.id === 'municao') { i.off = true; i.obj.visible = false; G.reserve += 6; snd.play('carregador3', { vol: .6 }); say(G.gun ? 'Seis ainda prestam.' : 'Nove milímetros, seis ainda prestam. Falta a arma.', 3); }
-  if (i.id === 'portao') { snd.lock(false); say('Corrente por dentro. Ninguém sai por aqui.'); }
-  if (i.id === 'entrada') { if (G.step === 'fuga') finish(); else { snd.lock(false); say(G.step === 'cadeira' ? 'Emperrada. ...E aquela cadeira continua rangendo, lá no fundo.' : G.step === 'fim' ? 'Emperrada. ...Tem alguma coisa atrás de mim.' : 'Ainda não. Não sem uma foto que preste.'); if (G.step === 'fim') chase(); } }
+  if (i.id === 'refeitorio') { snd.lock(false); say('Trancada. Está quente do outro lado.'); }
+  if (i.id === 'chave') { i.off = true; W.key.visible = false; G.seen.chave = 1; snd.play('cadeado1', { vol: .5, rate: 1.5 }); obj('Abra o portão de ferro, no fim do corredor.'); say('As chaves do zelador. Uma delas é de portão.', 5); }
+  if (i.id === 'portao') { if (G.seen.chave) { snd.lock(true); snd.creak(v3(30, 1.2, 0), 1.4); abrePortao(); goal('refeitorio'); say('Abriu. Não tinha luz desse lado, da última vez.', 5); } else { snd.lock(false); say(G.step === 'chave' ? 'Fechadura velha. Preciso da chave.' : 'Trancado. Fechadura velha, de chave grande.'); } }
+  if (i.id === 'entrada') { if (G.step === 'fuga') escapou(); else { snd.lock(false); say(['chave', 'refeitorio', 'volta'].includes(G.step) ? 'Emperrada. Por aqui ninguém sai mais. Só sobra o portão.' : G.step === 'cadeira' ? 'Emperrada. ...E aquela cadeira continua rangendo, lá no fundo.' : G.step === 'fim' ? 'Emperrada. ...Tem alguma coisa atrás de mim.' : 'Ainda não. Não sem uma foto que preste.'); if (G.step === 'fim') chase(); } }
   if (i.passive) say('Fotografe. No cartão dá para ampliar e ler.');
 }
 function openPad() { overlay('cadeado'); $('#hud').hidden = true; pad.lock.show(code); }
@@ -157,20 +172,34 @@ function unlock() { it('cadeado').off = true; W.doors.lock.visible = false; W.do
 
 // --- Fotografar
 async function snap() {
-  const s = await photo.shoot(ent, [gun, handCam, dust]); if (!s) return; s.photo.ready.then(() => showOnLcd(s.photo.url)); if (!G.soft) post.u.white.value = .75; const ids = s.photo.subjects.map((q) => q.id);
+  const s = await photo.shoot(ent, [gun, handCam, dust]); if (!s) return; s.photo.ready.then(() => !s.photo.subjects.some((q) => q.id === 'mesa' && !glut.busy) && showOnLcd(s.photo.url)); // a mesa só se revela na galeria
+  if (!G.soft) post.u.white.value = .75; const ids = s.photo.subjects.map((q) => q.id);
   if (s.vulto) { zel.reveal(); say('Tem um homem na cadeira. Ele não estava aí.', 1.4); }
   if (s.entity) {
     if (ent.photographable) { ent.materialize(s.locked); if (ent.solid < .1) post.u.noise.value = 1; if (!G.seen.mat) { G.seen.mat = 1; say('A foto deu corpo a ela. Agora posso acertar. E ela também.', 4); } else if (!s.locked) say('Fora de foco. Não vai durar.', 2.5); }
     else if (ent.fallen && G.step === 'registro') { goal(G.seen.velho ? 'fim' : 'cadeira'); G.lastX = P.pos.x; say('Olhe a foto. (Tab)', 3.4); G.release = 1; }
   }
   if (G.step === 'cadeira' && !s.vulto && zel.state === 'oculto' && ids.includes('cadeira')) say('Longe demais. Preciso chegar mais perto da cadeira.', 4);
+  if (glut.state === 'oculto' && G.step === 'refeitorio' && P.pos.z > 1.6) { const ok = ids.includes('mesa'); obj(ok ? 'Olhe a foto da mesa (Tab).' : 'Fotografe a mesa inteira (Q).'); say(ok ? 'Saiu diferente. Quero ver isso no cartão. (Tab)' : 'Não pegou a mesa. Preciso dela no quadro.', 5); }
   for (const id of ids) { if (G.seen[id]) continue; G.seen[id] = 1;
     if (id === 'aviso') { say('“Está anotado no quadro da sala 3.” E alguém apagou.'); if (['inicio', 'cadeado'].includes(G.step)) goal('cadeado'); }
     if (id === 'quadro') { if (['inicio', 'cadeado'].includes(G.step)) goal('codigo'); say('Havia alguma coisa na foto que não está no quadro. (Tab)', 6); G.scare = 1; }
     if (id === 'documento') { say('Eu lembro de ter assinado. Não lembro de ninguém ter escrito embaixo.', 6); if (G.step === 'diretoria') { goal('sair'); blackout(); } }
     if (id === 'cadeira' && G.step !== 'cadeira') say(G.gun ? 'Vazia, daqui. Mas o assento está afundado. Preciso de uma foto mais de perto.' : 'Vazia. Mas o assento está afundado, como se tivesse alguém.', 5);
+    if (id === 'parede') say('Tem mais uma linha na foto. (Tab)', 5);
     if (id === 'relogio') say('Só um círculo limpo na parede. O que ficava aqui?'); }
 }
+const obj = (t) => { if ($('#obj').textContent !== t) $('#obj').textContent = t; };
+// Fechar a galeria depois de ver a foto da mesa: o que a câmera viu passa a valer para o olho.
+function despertar() {
+  if (glut.state !== 'oculto' || G.step !== 'refeitorio' || !photo.photos.some((p) => p.vista && p.subjects.some((s) => s.id === 'mesa'))) return;
+  W.ref.podre(true); sub4('mesa').off = true; glut.wake(); G.cut = .7; snd.sting(); obj('Ele sempre esteve ali.'); say('Ele sempre esteve ali.', 3.5); const p = photo.photos.at(-1); if (p.url) showOnLcd(p.url);
+}
+function fimGlutao() { G.seen.glutao = 1; obj('...'); setTimeout(() => G.state === 'jogo' && say('Esse nunca pisou nesta escola. Veio de outro lugar, pelo cheiro.', 6), 2600); G.fed = 6.5; }
+// Fim da perseguição: ela some na porta. A saída continua emperrada e o caminho passa a ser o portão.
+function escapou() { ent.hide(); ent.solid = 0; ent.hunt = false; G.cut = 2.2; P.shake = 1; snd.thud(); P.pos.x = Math.max(P.pos.x, .8); goal('chave'); deixaChave(); say('Sumiu. ...E a porta não abre.', 4); setTimeout(() => G.state === 'jogo' && G.step === 'chave' && say('Só sobra o portão de ferro. O velho disse que abria aquele portão todo dia.', 6.5), 5200); }
+function deixaChave() { if (G.seen.chave) return obj('Abra o portão de ferro, no fim do corredor.'); const c = W.chair.position, i = it('chave'); W.key.position.set(c.x + Math.sin(W.chair.rotation.y) * .62, .012, c.z + Math.cos(W.chair.rotation.y) * .62); W.key.visible = true; i.pos.copy(W.key.position).setY(.05); i.off = false; }
+function abrePortao(ja) { const g = W.doors.gate; g.open = true; g.box.off = true; it('portao').off = true; if (ja) g.obj.position.z = 1.85; W.ala(); }
 function chase() { goal('fuga'); G.cut = 1.4; const x = clamp(P.pos.x + 8.5, 9, 28.6); ent.release = 0; G.release = 0; ent.chase(x); snd.scream(); G.scream = 5; }
 function blackout() { W.lamps.forEach((l) => (l.dead = true)); snd.thud(); G.cut = 1.6; ent.hp = 100; ent.appear(26, 0, 'espreita'); G.check = 1; }
 
@@ -182,19 +211,20 @@ function fire() {
   if (zel.attacking) return shootOldMan();
   if (!armed()) return; if (!G.mag) { snd.dry(); if (G.reserve) reload(); else resupply(); return; }
   G.mag--; snd.shot(); P.kick = 1; G.muzzle = .06; G.swap = .17; const d = cam.getWorldDirection(v3()), sp = hipSpread(); d.x += (Math.random() - .5) * sp; d.y += (Math.random() - .5) * sp; d.z += (Math.random() - .5) * sp; d.normalize();
-  const wall = rayBoxes(W.boxes, cam.position, d, 40, true), h = ent.hitTest(cam.position, d, wall);
-  if (h) { if (ent.damage(h)) { goal('registro'); say('Parou.', 3); } } else if (wall < 39) puff(cam.position.clone().addScaledVector(d, wall - .02));
+  const wall = rayBoxes(W.boxes, cam.position, d, 40, true), g = glut.hitTest(cam.position, d, wall), h = ent.hitTest(cam.position, d, wall);
+  if (g && (!h || g.k < h.k)) { gush(cam.position.clone().addScaledVector(d, g.k - .1)); if (glut.damage(g)) fimGlutao(); } else if (h) { if (ent.damage(h)) { goal('registro'); say('Parou.', 3); } } else if (wall < 39) puff(cam.position.clone().addScaledVector(d, wall - .02));
   if (ent.state === 'eterea' && !G.seen.pass) { G.seen.pass = 1; say('As balas atravessam. Sem corpo, não há onde acertar.'); }
   if (!G.mag && !G.reserve) resupply();
 }
 // Queima-roupa: um clique basta, com a câmera na mão ou o carregador vazio.
 function shootOldMan() { G.mag = Math.max(0, G.mag - 1); G.reload = 0; G.swap = 0; photo.raise(false); photo.k = 0; snd.shot(); P.kick = 1; P.shake = .7; G.muzzle = .08; zel.kill(cam); G.seen.velho = 1; G.auto = SAFE.includes(G.step) ? 1 : 0; G.prompt = ''; setTimeout(() => G.state === 'jogo' && say('Ele nem tinha uma arma.', 5), 2600); }
 function resupply() { // sempre há uma caixa para procurar: se todas acabaram, a mais distante volta
-  if (ent.fallen) return; const d = (i) => i.pos.distanceTo(P.pos); let left = W.ammo.filter((i) => !i.off).sort((a, b) => d(a) - d(b)); if (!left.length) { const f = W.ammo.slice().sort((a, b) => d(b) - d(a))[0]; f.off = false; f.obj.visible = true; left = [f]; } say(`Vazia. Vi uma caixa de munição ${left[0].where}.`, 6); }
-const puffs = []; function puff(p) { const o = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0x8a857a, transparent: true, opacity: .5, depthWrite: false })); o.position.copy(p); scene.add(o); puffs.push({ o, t: 0 }); }
+  if (ent.fallen && !glut.busy) return; const d = (i) => i.pos.distanceTo(P.pos); let left = W.ammo.filter((i) => !i.off).sort((a, b) => d(a) - d(b)); if (!left.length) { const f = W.ammo.slice().sort((a, b) => d(b) - d(a))[0]; f.off = false; f.obj.visible = true; left = [f]; } say(`Vazia. Vi uma caixa de munição ${left[0].where}.`, 6); }
+const gush = (p) => { for (let i = 0; i < 3; i++) puff(p.clone().add(v3((Math.random() - .5) * .12, (Math.random() - .5) * .12, 0)), 0x3a0403); };
+const puffs = []; function puff(p, color = 0x8a857a) { const o = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshStandardMaterial({ color, transparent: true, opacity: .5, depthWrite: false })); o.position.copy(p); scene.add(o); puffs.push({ o, t: 0 }); }
 
 function hurt(n) { P.hp -= n; G.hurt = 1; P.shake = 1; G.regen = 5; snd.hurt(); if (P.hp <= 0) { overlay('morte'); showEnd('Mais uma.', 'O caso continua encerrado.', 'Tentar de novo', respawn); } }
-function respawn() { Object.assign(P, { hp: 100, yaw: Math.PI, pitch: 0 }); P.pos.set(18.4, 0, -3.4); ent.hp = 100; ent.solid = 0; ent.atk = 0; if (G.gun) { G.mag = 8; G.reserve = Math.max(G.reserve, 8); } if (G.step === 'fuga') { P.pos.set(20, 0, 0); P.yaw = Math.PI / 2; chase(); } else if (['diretoria', 'cadeira'].includes(G.step)) goal(G.step); else { goal('sair'); ent.appear(26, 0, 'espreita'); } if (zel.state !== 'fim' && !G.seen.velho) zel.reset(); G.prompt = ''; G.state = 'jogo'; G.hurt = 0; lockMouse(); }
+function respawn() { Object.assign(P, { hp: 100, yaw: Math.PI, pitch: 0 }); P.pos.set(18.4, 0, -3.4); ent.hp = 100; ent.solid = 0; ent.atk = 0; if (G.gun) { G.mag = 8; G.reserve = Math.max(G.reserve, 8); } if (G.step === 'fuga') { P.pos.set(20, 0, 0); P.yaw = Math.PI / 2; chase(); } else if (G.step === 'refeitorio') { const w = glut.busy; P.pos.set(40.2, 0, -.4); P.yaw = Math.PI - .4; if (w) { glut.reset(); glut.wake(); } G.t = 0; obj(w ? 'Ele voltou a comer. Atire antes que ele chegue perto.' : GOALS.refeitorio); } else if (['diretoria', 'cadeira', 'chave', 'volta'].includes(G.step)) goal(G.step); else { goal('sair'); ent.appear(26, 0, 'espreita'); } if (zel.state !== 'fim' && !G.seen.velho) zel.reset(); G.prompt = ''; G.state = 'jogo'; G.hurt = 0; lockMouse(); }
 function showEnd(h, p, b, fn) { const e = $('#end'); e.hidden = false; e.querySelector('h2').textContent = h; e.querySelector('p').textContent = p; $('#again').textContent = b; $('#again').onclick = () => { e.hidden = true; fn(); }; $('#again').focus(); }
 function finish() { overlay('fim'); showEnd('Fim do protótipo', `${photo.photos.length} fotos no cartão. Nenhuma confirma a sua conclusão.\n\nDaqui em diante a história ainda está sendo escrita.`, 'Recomeçar', () => location.reload()); }
 
@@ -202,20 +232,20 @@ function finish() { overlay('fim'); showEnd('Fim do protótipo', `${photo.photos
 function tick(dt) {
   G.t += dt; G.time += dt; if (G.auto && (G.auto += dt) > 1.6) { G.auto = 0; if (SAFE.includes(G.step)) saveTo('auto'); } post.u.white.value = Math.max(0, post.u.white.value - dt * 3); const held = zel.attacking, f = held ? 0 : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = held ? 0 : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), cr = keys.ControlLeft || keys.ControlRight, run = keys.ShiftLeft && f > 0 && !cr && !photo.up && !G.ads; if (photo.up || G.reload > 0) G.aimT = 0; else G.aimT = G.ads && G.gun ? 1 : 0; G.aimK = damp(G.aimK || 0, held ? 0 : G.aimT, 14, dt);
   const L = Math.hypot(f, s) || 1, sp = (cr ? 1.05 : run ? 3.5 : photo.up || G.ads ? 1.15 : 1.95), sy = Math.sin(P.yaw), cy = Math.cos(P.yaw); P.vel.x = damp(P.vel.x, (-sy * f + cy * s) / L * sp, 9, dt); P.vel.z = damp(P.vel.z, (-cy * f - sy * s) / L * sp, 9, dt);
-  P.pos.addScaledVector(P.vel, dt); pushOut(W.boxes, P.pos, .27); if (G.step === 'fuga' && P.pos.x < .75) return finish();
+  P.pos.addScaledVector(P.vel, dt); pushOut(W.boxes, P.pos, .27); if (G.step === 'fuga' && P.pos.x < .75) escapou();
   const v = P.vel.length(), pb = P.bob; P.bob += v * dt * (run ? 1.05 : 1.3); if (Math.floor(pb) !== Math.floor(P.bob) && v > .4) snd.step(run); P.h = damp(P.h, cr ? CROUCH : EYE, 9, dt); P.camUp = photo.up;
   P.shake = Math.max(0, P.shake - dt * 2); P.kick = damp(P.kick, 0, 11, dt); const am = Math.min(1.7, v / 2) * .026, now = performance.now() / 1000, br = Math.sin(now * 1.3) * .004, swx = (Math.sin(now * .83) + Math.sin(now * 1.71) * .5) * .0035, swy = (Math.sin(now * .67 + 1) + Math.sin(now * 1.37) * .5) * .004; // câmera na mão
   if (held) { const h = zel.b.bone('head', v3()).add(v3(0, .015, 0)).sub(cam.position), y = Math.atan2(-h.x, -h.z), k = 1 - Math.exp(-22 * dt); P.yaw += Math.atan2(Math.sin(y - P.yaw), Math.cos(y - P.yaw)) * k; P.pitch += (Math.atan2(h.y, Math.hypot(h.x, h.z)) - P.pitch) * k; P.shake = Math.max(P.shake, .35); if (photo.up) photo.raise(false); photo.k = 0; G.swap = 0; }
   cam.position.set(P.pos.x + cy * Math.sin(P.bob * Math.PI) * am * .6, P.h + Math.abs(Math.cos(P.bob * Math.PI)) * am + br, P.pos.z - sy * Math.sin(P.bob * Math.PI) * am * .6);
   cam.rotation.set(P.pitch + swx + P.kick * .035 + (Math.random() - .5) * P.shake * .04, P.yaw + swy + (Math.random() - .5) * P.shake * .04, -s * v * .004 + P.shake * .03, 'YXZ');
   photo.update(dt, ent); post.u.noise.value = damp(post.u.noise.value, photo.active && ent.state === 'eterea' ? clamp(1 - ent.dist / 7, 0, 1) * (G.soft ? .3 : .9) : 0, 6, dt); const fov = photo.k > .5 ? 2 * Math.atan(Math.tan(27 * Math.PI / 180) / photo.zoom) * 180 / Math.PI : FOV - photo.k * 14 - (G.aimK || 0) * 17; if (Math.abs(fov - cam.fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(true);
-  ent.update(dt, P, { hurt, faded: () => say('Perdeu o corpo. Está no corredor de novo, em algum lugar.', 3.5) }); zel.ready = G.gun && ['diretoria', 'sair', 'cadeira', 'fim'].includes(G.step) && !G.seen.velho && !ent.physical; zel.update(dt, P, cam, { say, hurt }); story(dt); haunt(dt); ambience(dt); lights(dt); view(dt);
-  G.hurt = Math.max(P.hp < 35 ? .35 : 0, G.hurt - dt * .7); G.regen = Math.max(0, (G.regen || 0) - dt); if (!G.regen && P.hp < 60) P.hp = Math.min(60, P.hp + dt * 4); const danger = P.hp < 45 || (ent.photographable && ent.dist < 4.5); G.heart = (G.heart || 0) - dt; if (danger && G.heart <= 0) { snd.heart(); G.heart = P.hp < 45 ? .8 : 1.05; }
+  ent.update(dt, P, { hurt, faded: () => say('Perdeu o corpo. Está no corredor de novo, em algum lugar.', 3.5) }); zel.ready = G.gun && ['diretoria', 'sair', 'cadeira', 'fim'].includes(G.step) && !G.seen.velho && !ent.physical; zel.update(dt, P, cam, { say, hurt }); glut.update(dt, P, { hurt }); story(dt); cantina(dt); haunt(dt); ambience(dt); lights(dt); view(dt);
+  G.hurt = Math.max(P.hp < 35 ? .35 : 0, G.hurt - dt * .7); G.regen = Math.max(0, (G.regen || 0) - dt); if (!G.regen && P.hp < 60) P.hp = Math.min(60, P.hp + dt * 4); const danger = P.hp < 45 || (ent.photographable && ent.dist < 4.5) || glut.state === 'caca'; G.heart = (G.heart || 0) - dt; if (danger && G.heart <= 0) { snd.heart(); G.heart = P.hp < 45 ? .8 : 1.05; }
   G.swap = Math.max(0, G.swap - dt); if (photo.up && G.gun) G.swap = .42; if (G.reload > 0 && (G.reload -= dt) <= 0) { const n = Math.min(8 - G.mag, G.reserve); G.mag += n; G.reserve -= n; }
   const ef = clamp((v - 2.2) / 1.2, 0, 1) * .8 + (P.hp < 45 ? .5 : 0); G.puff = damp(G.puff || 0, ef, ef > (G.puff || 0) ? .8 : .25, dt); G.br = (G.br || 0) - dt * (.55 + G.puff); if (!snd.exert(G.puff) && G.puff > .1 && G.br <= 0) { G.br = 1.35; snd.breath(Math.min(1, G.puff)); }
   if (sub.t > 0 && (sub.t -= dt) <= 0) $('#sub').textContent = '';
   for (const q of puffs.slice()) { q.t += dt; q.o.scale.setScalar(1 + q.t * 4); q.o.material.opacity = .45 * (1 - q.t * 1.6); if (q.t > .6) { q.o.removeFromParent(); q.o.geometry.dispose(); q.o.material.dispose(); puffs.splice(puffs.indexOf(q), 1); } }
-  const d = W.doors.dir; d.obj.rotation.y = damp(d.obj.rotation.y, d.target, 2, dt); if (W.doors.gate.open) W.doors.gate.obj.position.z = damp(W.doors.gate.obj.position.z, 1.85, 1, dt); snd.listener(cam.position, cam.getWorldDirection(v3()));
+  const q = W.ref.porta; q.obj.rotation.y = damp(q.obj.rotation.y, q.target, 1.3, dt); const d = W.doors.dir; d.obj.rotation.y = damp(d.obj.rotation.y, d.target, 2, dt); if (W.doors.gate.open) W.doors.gate.obj.position.z = damp(W.doors.gate.obj.position.z, 1.85, 1, dt); snd.listener(cam.position, cam.getWorldDirection(v3()));
 }
 function story(dt) {
   // Aparição breve ao sair da sala 3: vista a olho nu, some ao piscar da lanterna.
@@ -233,6 +263,22 @@ function story(dt) {
   // Perseguição: começa quando ele tenta ir embora.
   if (G.step === 'fim' && !G.release && G.t > 5 && !zel.busy && (P.pos.x < (G.lastX ?? 20) - 1.5 || G.t > 45)) { chase(); say('Não olha para trás.', 3); }
   if (G.step === 'fuga' && (G.scream -= dt) < 0) { G.scream = 4 + Math.random() * 3; snd.scream(); }
+}
+// O refeitório: a parede se escreve sozinha, a porta abre, a mesa espera a foto.
+const PAREDE = v3(38.66, 1.55, 1.48);
+function cantina(dt) {
+  W.ref.all.visible = W.ref.aberto && P.pos.x > 28; glut.b.solid.visible = W.ref.all.visible; W.ref.update(dt, performance.now() / 1000, G.soft); if (G.step === 'chave' && !G.seen.chave && G.t > 40 && !G.seen.chaveDica) { G.seen.chaveDica = 1; say('A cadeira de rodas. Se ele abria o portão, a chave ficou com ele.', 6); snd.creak(W.chair.position, 1); }
+  if (G.step === 'volta' && (P.pos.z < 1.1 || G.t > 40)) return finish(); if (G.step !== 'refeitorio') return;
+  if (P.pos.x > 34.6 && !G.seen.batida) { G.seen.batida = 1; const d = W.slams.find((q) => q.pos.x === 33); d.t = .75; d.ph = 0; d.f = 1.4; }
+  if (!G.seen.escrito) {
+    const to = PAREDE.clone().sub(cam.position), L = to.length(), seen = P.pos.z < 1.5 && L < 6.5 && to.normalize().dot(cam.getWorldDirection(v3())) > .5; if (!G.wr && G.t > 5 && P.pos.x > 30 && (G.wetT = (G.wetT ?? 0) - dt) <= 0) { G.wetT = 3.2; obj('Um barulho molhado, no fim do corredor. Olhe a parede.'); snd.smear(PAREDE); }
+    if (seen && !G.release && G.t > 2.5 && !G.wr) { G.wr = .001; G.cut = .6; say('...', 1); } if (G.wr) { const p = G.wr; G.wr = Math.min(1, G.wr + dt / 8.5); W.ref.escrito(G.wr * .999); if (Math.floor(p * 26) !== Math.floor(G.wr * 26)) snd.smear(PAREDE); if (G.wr >= 1) { G.seen.escrito = 1; G.openT = 2.6; sub4('parede').off = false; W.ref.escrito(1); say('“Eles vieram pelo cheiro.” ...Eles quem?', 5.5); } }
+    return;
+  }
+  if (!W.ref.aberto) { if ((G.openT = (G.openT ?? 0) - dt) <= 0) { W.ref.abrir(); it('refeitorio').off = true; sub4('mesa').off = false; snd.creak(v3(41, 1, 1.5), 1.3); obj('A porta do refeitório se abriu. Entre.'); G.auto = 1; } return; }
+  it('refeitorio').off = true; if (glut.state === 'oculto') { const foto = photo.photos.some((p) => p.subjects.some((s) => s.id === 'mesa')); if (P.pos.z > 2 && !G.seen.banquete) { G.seen.banquete = 1; say('Velas acesas. Comida quente. Nesta escola.', 5); } obj(foto ? 'Olhe a foto da mesa (Tab).' : P.pos.z > 1.8 ? 'Fotografe a mesa (Q).' : 'A porta do refeitório se abriu. Entre.'); }
+  if (glut.state === 'caca') obj('Atire. A foto deu corpo a ele.');
+  if (G.fed && (G.fed -= dt) <= 0) { G.fed = 0; goal('volta'); }
 }
 // Onde há uma presença, as portas e os armários batem. Quanto mais perto do jogador, mais seguido.
 function haunt(dt) {
@@ -254,10 +300,10 @@ function lights(dt) {
   const T = performance.now() / 1000, dir = cam.getWorldDirection(v3()), near = ent.state === 'eterea' ? clamp(1 - ent.dist / 6, 0, 1) : 0; G.cut = Math.max(0, (G.cut || 0) - dt);
   let k = P.torch === false ? 0 : 1; const fl = Math.sin(T * 37) * Math.sin(T * 13.3); if (G.cut > 0) k *= G.soft ? .35 : fl > -.1 ? .12 : .8; else if (near > .3 && !G.soft && fl > .82) k *= .35;
   G.tk = damp(G.tk || 0, k, 30, dt); P.aim = (P.aim || dir.clone()).lerp(dir, 1 - Math.exp(-11 * dt)).normalize(); const right = v3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
-  torch.position.copy(cam.position).addScaledVector(right, .17).add(v3(0, -.17, 0)); if (zel.attacking || zel.state === 'morto' && zel.t < 1.4) torch.position.copy(cam.position).add(v3(0, -.06, 0)); torch.target.position.copy(torch.position).addScaledVector(P.aim, 5).addScaledVector(right, -.1); const near2 = rayBoxes(W.boxes, cam.position, P.aim, 14, true), toE = ent.focusPoint().sub(cam.position), eD = toE.length(), reach = Math.min(near2, (ent.physical || ent.fallen) && toE.dot(P.aim) / eD > .86 ? eD * .95 : 14, P.aim.y < -.02 ? P.h / -P.aim.y : 14, zel.reach(cam.position, P.aim)); const white = zel.attacking ? .42 : G.look?.passive ? .38 : G.look ? .5 : 1; G.ex = damp(G.ex ?? 90, clamp(17 * Math.pow(reach, 1.6), 1.6, 105) * white, 7, dt); torch.intensity = G.ex * G.tk; gun.light.value = handCam.light.value = clamp(3.2 / G.ex, .012, .22); gun.fill.value = handCam.fill.value = .025 + .42 * G.tk; // adaptação do olho: perto não estoura, longe alcança
+  torch.position.copy(cam.position).addScaledVector(right, .17).add(v3(0, -.17, 0)); if (zel.attacking || zel.state === 'morto' && zel.t < 1.4) torch.position.copy(cam.position).add(v3(0, -.06, 0)); torch.target.position.copy(torch.position).addScaledVector(P.aim, 5).addScaledVector(right, -.1); const near2 = rayBoxes(W.boxes, cam.position, P.aim, 14, true), toE = ent.focusPoint().sub(cam.position), eD = toE.length(), reach = Math.min(near2, (ent.physical || ent.fallen) && toE.dot(P.aim) / eD > .86 ? eD * .95 : 14, P.aim.y < -.02 ? P.h / -P.aim.y : 14, zel.reach(cam.position, P.aim), glut.reach(cam.position, P.aim)); const white = zel.attacking ? .42 : G.look?.passive ? .38 : G.look ? .5 : 1; G.ex = damp(G.ex ?? 90, clamp(17 * Math.pow(reach, 1.6), 1.6, 105) * white, 7, dt); torch.intensity = G.ex * G.tk; gun.light.value = handCam.light.value = clamp(3.2 / G.ex, .012, .22); gun.fill.value = handCam.fill.value = .025 + .42 * G.tk; // adaptação do olho: perto não estoura, longe alcança
    dust.material.uniforms.o.value.copy(torch.position); dust.material.uniforms.d.value.copy(P.aim); dust.material.uniforms.k.value = G.tk; dust.material.uniforms.t.value = T; dust.material.uniforms.px.value = innerHeight;
   const hit = rayBoxes(W.boxes, cam.position, P.aim, 12, true), hy = P.aim.y < -.02 ? P.h / -P.aim.y : P.aim.y > .02 ? (W.H - P.h) / P.aim.y : 99, L = Math.min(hit, hy, 12); bounce.position.copy(cam.position).addScaledVector(P.aim, Math.max(.3, L - .5)); bounce.intensity = damp(bounce.intensity, G.tk * 2.6 / (1 + L * .22) * clamp((L - .25) / 2.2, .03, 1) * white, 12, dt);
-  for (const l of W.lamps) { const on = l.dead ? 0 : G.soft ? .6 : l.chair ? (Math.sin(T * 2.3) + Math.sin(T * 9.1) > -1.3 ? 1 : .1) : (Math.sin(T * 1.7) + Math.sin(T * 5.3) + Math.sin(T * 11) > .2 ? 1 : .06); if (!G.soft && on < .1 && l.last === 1 && Math.hypot(P.pos.x - l.l.position.x, P.pos.z) < 6) snd.zap(); l.last = on; l.l.intensity = l.power * on; l.tm.emissiveIntensity = on * 2.6; }
+  for (const l of W.lamps) { const on = l.dead ? 0 : G.soft ? .6 : l.pisca ? (Math.sin(T * (1.1 + l.pisca * .37) + l.pisca * 2) + Math.sin(T * (6.7 + l.pisca)) * .8 + Math.sin(T * 17.3 + l.pisca * 5) * .7 > .35 ? 1 : .025) : l.chair ? (Math.sin(T * 2.3) + Math.sin(T * 9.1) > -1.3 ? 1 : .1) : (Math.sin(T * 1.7) + Math.sin(T * 5.3) + Math.sin(T * 11) > .2 ? 1 : .06); if (!G.soft && on < .1 && l.last === 1 && Math.hypot(P.pos.x - l.l.position.x, P.pos.z) < 6) snd.zap(l.l.position); l.last = on; l.l.intensity = l.power * on; l.tm.emissiveIntensity = on * 2.6; }
   G.muzzle = Math.max(0, (G.muzzle || 0) - dt); muzzle.position.copy(cam.position).addScaledVector(dir, .7); muzzle.intensity = G.muzzle > 0 ? (G.soft ? 8 : 26) : 0;
 }
 function view(dt) {
@@ -289,5 +335,5 @@ function frame(dt) {
   if (G.state === 'jogo') tick(dt); else if (G.state === 'menu') titleShot(dt); else if (G.state === 'pausa') { post.u.sig.value = OPT.soft ? .55 : 1; post.u.burst.value = menu.update(dt); }
   if (G.state === 'foto') return studio.frame(dt); if (G.state === 'cadeado') { pad.lock.update(dt); post.render(); return pad.lock.render(); } if (['boot', 'galeria'].includes(G.state)) return; hud(dt); post.render();
 }
-if (dev) window.__ph = { G, P, get code() { return code; }, menu, pause, store: saveTo, keys, get ent() { return ent; }, get photo() { return photo; }, get zel() { return zel; }, get studio() { return studio; }, get lock() { return pad.lock; }, photoMode, get W() { return W; }, cam, renderer, snd, snap, fire, use, chase, tick, frame, step: (n, dt = 1 / 30) => { for (let i = 0; i < n && G.state === 'jogo'; i++) tick(dt); } };
+if (dev) window.__ph = { G, P, get code() { return code; }, menu, pause, store: saveTo, keys, get ent() { return ent; }, get photo() { return photo; }, get zel() { return zel; }, get glut() { return glut; }, back, goal, escapou, get studio() { return studio; }, get lock() { return pad.lock; }, photoMode, get W() { return W; }, cam, renderer, snd, snap, fire, use, chase, tick, frame, step: (n, dt = 1 / 30) => { for (let i = 0; i < n && G.state === 'jogo'; i++) tick(dt); } };
 init().catch((e) => { console.error(e); $('#boot-ok').textContent = 'Não foi possível carregar. Recarregue a página.'; });

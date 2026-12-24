@@ -14,6 +14,7 @@ const CUT = {
   sussurro1: ['3255', 0, 14, { loop: 1.5, kbps: 64, pre: 'highpass=f=250,dynaudnorm=f=200:g=9:m=30' }], sussurro2: ['3256', 0, 12, { loop: 1.5, kbps: 64, pre: 'highpass=f=250,dynaudnorm=f=200:g=9:m=30' }], folego: ['1103', 0, 23, { loop: .6, kbps: 64 }],
   vento: ['1714', 10, 26, { loop: 3, kbps: 64 }], tensao: ['3551', 2, 26, { loop: 4, kbps: 80 }], neon: ['2118', 1, 6, { loop: 1, kbps: 64 }], fita: ['2693', 6, 12, { loop: 1, kbps: 64 }],
   tosse: ['2181', 0, .9], gemido: ['2110', 0, 3.9],
+  mastiga1: ['0862', .62, .75], mastiga2: ['0862', 2.02, .65], mastiga3: ['0862', 3.38, .65], bucho1: ['1280', 0, 1.9], bucho2: ['1281', 0, .75], arroto: ['0242', 0, 1.27], bafo: ['0285', 0, .74], moscas: ['0822', 1, 8, { loop: 1, kbps: 64 }], lama1: ['0495', 2.49, .45], lama2: ['0495', 3.83, .4], lama3: ['0495', 5.2, .37],
 };
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
 for (const id of new Set(Object.values(CUT).map((c) => c[0]))) { const f = `${TMP}/${id}.ogg`; if (!fs.existsSync(f)) { const r = await fetch(`https://bigsoundbank.com/UPLOAD/ogg/${id}.ogg`); if (!r.ok) throw new Error(`${id}: ${r.status}`); fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); } }
@@ -25,7 +26,7 @@ let total = 0; for (const [n, [id, at, dur, o = {}]] of Object.entries(CUT)) {
   ff('-i', w, '-af', `volume=${-1.5 - pk}dB`, '-b:a', `${o.kbps || 96}k`, `${OUT}/${n}.mp3`); total += fs.statSync(`${OUT}/${n}.mp3`).size;
 }
 // Gritos: camadas em rotações diferentes, somadas e saturadas.
-const MIX = { grito1: [['2111', .8], ['3591', .62], ['2112', .7]], grito2: [['2112', .85], ['2109', .75], ['3591', .55]], grito_velho: [['2112', 1], ['3591', .74], ['2361', .5], ['2111', 1.12]] };
+const MIX = { rugido: [['2112', .5], ['3591', .42], ['2361', .36], ['2111', .56]], grito1: [['2111', .8], ['3591', .62], ['2112', .7]], grito2: [['2112', .85], ['2109', .75], ['3591', .55]], grito_velho: [['2112', 1], ['3591', .74], ['2361', .5], ['2111', 1.12]] };
 for (const [n, l] of Object.entries(MIX)) {
   for (const [id] of l) { const f = `${TMP}/${id}.ogg`; if (!fs.existsSync(f)) fs.writeFileSync(f, Buffer.from(await (await fetch(`https://bigsoundbank.com/UPLOAD/ogg/${id}.ogg`)).arrayBuffer())); }
   ff(...l.flatMap(([id]) => ['-i', `${TMP}/${id}.ogg`]), '-filter_complex', l.map(([, r], i) => `[${i}:a]aformat=channel_layouts=mono:sample_rates=44100,silenceremove=start_periods=1:start_threshold=-35dB,asetrate=${Math.round(44100 * r)},aresample=44100,dynaudnorm=f=150:g=5[a${i}];`).join('') + l.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${l.length}:normalize=0,volume=5dB,asoftclip=type=tanh,atrim=0:2.6,afade=t=out:st=1.9:d=0.7,alimiter=limit=0.85`, '-b:a', '112k', `${OUT}/${n}.mp3`); total += fs.statSync(`${OUT}/${n}.mp3`).size;
