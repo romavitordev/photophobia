@@ -30,6 +30,17 @@ export class Sound {
   sting() { for (const f of [311, 329, 466, 622]) this.tone(f, f * .94, .09, 1.7, { type: 'sawtooth', wet: 1.2 }); this.tone(70, 32, .8, 1.3); }
   thud() { this.tone(80, 34, .9, .7, { wet: 1 }); this.burst(200, .7, .6, .5, { type: 'lowpass', wet: 1.4 }); }
   lock(ok) { this.burst(ok ? 1500 : 2600, 4, .3, .06); if (ok) this.burst(500, 2, .4, .3, { at: .25, wet: .5 }); }
+  far(p, kind) { // sons distantes posicionados no espaço
+    if (!this.c) return; const n = this.c.createPanner(); n.panningModel = 'HRTF'; n.refDistance = 4; n.rolloffFactor = .8; n.positionX.value = p.x; n.positionY.value = p.y; n.positionZ.value = p.z; n.connect(this.out); n.connect(this.rev); setTimeout(() => n.disconnect(), 9000); const b = (f, q, v, d, o = {}) => this.burst(f, q, v, d, { ...o, to: n });
+    if (kind === 0) for (let i = 0; i < 4 + Math.random() * 4; i++) b(130, 1, .8, .16, { type: 'lowpass', at: i * .62 + Math.random() * .08 }); // passos
+    if (kind === 1) { b(340, 9, 1.4, 1.1); b(890, 14, .7, 1.6); b(90, 1, 1, .4, { type: 'lowpass' }); } // metal
+    if (kind === 2) for (let i = 0; i < 9; i++) b(520 + i * 38 + Math.random() * 60, 22, .8, .16, { at: i * .13 + Math.random() * .05 }); // rangido
+    if (kind === 3) for (let i = 0; i < 12; i++) b(1500 + Math.random() * 1700, 7, .16, .13, { at: i * .17 + Math.random() * .1 }); // sussurro
+    if (kind === 4) for (let i = 0; i < 6; i++) b(2300 + Math.random() * 500, 26, .6, .07, { at: i * .9 + Math.random() * .3 }); // gotas
+    if (kind === 5) { b(75, .8, 1.5, .9, { type: 'lowpass' }); b(210, 1, .6, .5, { at: .07 }); } // porta batendo
+  }
+  breath(k) { this.burst(620, 1.1, .1 + k * .16, .5, { end: 1300 }); this.burst(900, 1.1, .08 + k * .14, .62, { at: .62, end: 380 }); }
+  scream(p) { this.burst(1250, 5, .9, 1.5, { end: 420, to: this.pan || this.out }); this.tone(540, 170, .28, 1.4, { type: 'sawtooth', wet: 1.4 }); this.tone(571, 160, .24, 1.5, { type: 'sawtooth', wet: 1.4 }); }
   zap() { this.burst(4200, 6, .05, .05); }
   listener(p, f) { const l = this.c?.listener; if (!l) return; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); } }
   entity(p, vol, tension) { if (!this.c) return; const t = this.c.currentTime; if (this.pan.positionX) { this.pan.positionX.value = p.x; this.pan.positionY.value = p.y; this.pan.positionZ.value = p.z; } this.ent.gain.setTargetAtTime(vol, t, .25); this.ten.gain.setTargetAtTime(tension, t, .5); }

@@ -3,7 +3,7 @@
 ## Jogos citados no conceito: o que aproveitar e o que evitar
 | Obra | Princípio | Aqui | Não copiar |
 |---|---|---|---|
-| Outlast | A câmera é a visão e também um recurso que acaba | O visor é o único jeito de ver a presença, mas estreita o campo de visão e deixa o jogador lento | Visão noturna verde, bateria como item |
+| Outlast | A câmera é a visão e também um recurso que acaba | **Principal referência de terror e ambientação:** escuridão quase total, lugar opressivo, vulnerabilidade e perseguição. O visor é o único jeito de ver a presença, mas deixa o jogador lento | Filtro de filmadora e visão noturna: a visão do personagem é a do olho humano |
 | Resident Evil 7 | Tensão por escassez e espaço claustrofóbico | 8 + 8 tiros, corredor único, porta trancada que se abre com informação | Família, casa, fitas |
 | Fatal Frame | Filme como munição, enquadramento sob ameaça | Foco de 0,85 s; foto fora de foco materializa por menos tempo | A foto como dano: aqui a foto nunca fere |
 | Visage | O sugerido assusta mais que o mostrado | Aparição de menos de um segundo, luz que falha perto da presença | Barra de sanidade |

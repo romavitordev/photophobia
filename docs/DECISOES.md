@@ -9,6 +9,8 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 - O atentado foi cometido por alguém de fora da escola, nunca identificado.
 - A escola foi interditada e abandonada.
 - O sobrenatural é real. As entidades são vítimas inocentes; nem todas são hostis.
+- Visão do personagem: natural, de olho humano, sem filtro de tela. O medo vem do ambiente, escuro e opressivo, com Outlast 1 como referência.
+- Mãos, câmera DSLR e arma realistas em primeira pessoa.
 - A câmera documenta, investiga (galeria, ampliar, comparar) e materializa entidades. Armas não ferem o que não foi materializado.
 
 ## Em aberto (não responder por conta própria)
@@ -20,6 +22,8 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 | Foto mostra o que o olho não vê (giz apagado) | Faz a câmera servir à investigação antes do combate | Vira regra geral da câmera? |
 | Depois da queda, a última foto mostra a pessoa inteira | Dá fim ao confronto registrando, não matando | Pode responder à pergunta 6; cuidado |
 | Anotação à mão no pedido de encerramento | Recompensa ampliar a foto | Quem escreveu? |
+| Perseguição final por uma presença que não cai com tiros | Referência de Outlast | Quem persegue? É a mesma? |
+| Fitas de isolamento e marcadores numerados | A escola foi interditada após a perícia | Os marcadores apontam para algo? |
 | Relógio ausente na sala 3 | Demonstra a comparação antigo × atual | Não significa nada ainda |
 | Pistola encontrada na diretoria | Só para testar o ciclo | De onde vem a arma dele? |
 | Presença adulta, de camisa e calça | Corpo genérico, sem identidade | Quem é ela? |

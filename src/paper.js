@@ -70,6 +70,9 @@ export function plate(text, w = 512, h = 160) {
   const [c, g] = mk(w, h); g.fillStyle = '#b9b7a8'; g.fillRect(0, 0, w, h); g.fillStyle = '#22241f'; g.textAlign = 'center'; g.font = `bold ${h * .42}px Arial,sans-serif`; g.fillText(text, w / 2, h * .65);
   const r = rng(text.length); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(60,42,22,${r() * .2})`; g.fillRect(r() * w, r() * h, r() * 9, r() * 4); } return toTex(c);
 }
+export function tape() { const [c, g] = mk(1024, 64), r = rng(9); g.fillStyle = '#b89a2c'; g.fillRect(0, 0, 1024, 64); g.fillStyle = '#15130f'; g.fillRect(0, 0, 1024, 5); g.fillRect(0, 59, 1024, 5); g.font = 'bold 38px Arial,sans-serif'; g.fillText('ÁREA INTERDITADA   •   NÃO ULTRAPASSE   •', 12, 46); for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(40,28,14,${r() * .3})`; g.fillRect(r() * 1024, r() * 64, r() * 14, r() * 4); } return toTex(c); }
+export function marker(n) { const [c, g] = mk(128, 152), r = rng(n); g.fillStyle = '#c2a22a'; g.fillRect(0, 0, 128, 152); g.fillStyle = '#12110e'; g.font = 'bold 104px Arial,sans-serif'; g.textAlign = 'center'; g.fillText(n, 64, 108); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(45,32,16,${r() * .3})`; g.fillRect(r() * 128, r() * 152, r() * 7, r() * 4); } return toTex(c); }
+export function puddle(seed) { const [c, g] = mk(256, 256), r = rng(seed); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.filter = 'blur(7px)'; g.fillStyle = '#fff'; for (let i = 0; i < 11; i++) { g.beginPath(); g.ellipse(128 + (r() - .5) * 110, 128 + (r() - .5) * 90, 18 + r() * 44, 12 + r() * 32, r() * 3, 0, 7); g.fill(); } return new THREE.CanvasTexture(c); }
 export function cookie() { // facho de lanterna com anéis e imperfeições
   const [c, g] = mk(512, 512), r = rng(5); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
   const q = g.createRadialGradient(256, 256, 0, 256, 256, 250);

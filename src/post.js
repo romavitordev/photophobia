@@ -26,14 +26,14 @@ export class Post {
     this.c.addPass(new RenderPass(scene, camera));
     if (high) { for (const t of [this.c.renderTarget1, this.c.renderTarget2]) t.depthTexture = new THREE.DepthTexture(s.x, s.y); this.ao = new AOPass(camera); this.ao.uniforms.P.value = camera.projectionMatrix; this.ao.uniforms.I.value = camera.projectionMatrixInverse; this.c.addPass(this.ao); }
     if (high) this.c.addPass(new UnrealBloomPass(new THREE.Vector2(s.x / 2, s.y / 2), .16, .6, 1.1));
-    this.f = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, asp: { value: 1 }, evf: { value: 0 }, noise: { value: 0 }, hurt: { value: 0 }, white: { value: 0 }, black: { value: 0 }, ex: { value: 1.55 } },
+    this.f = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, asp: { value: 1 }, evf: { value: 0 }, noise: { value: 0 }, hurt: { value: 0 }, white: { value: 0 }, black: { value: 0 }, ex: { value: 1.5 } },
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: `uniform sampler2D tDiffuse;uniform float t,asp,evf,noise,hurt,white,black,ex;varying vec2 vUv;${GRADE}
       void main(){vec2 u=vUv,d=u-.5;float r=dot(d*vec2(asp,1.),d*vec2(asp,1.));
-        float ln=floor(u.y*220.);float g=step(1.-noise*.16,hash(vec2(ln,floor(t*18.))));u.x+=g*(hash(vec2(ln,t))-.5)*.05*noise;u+=d*r*-.035;
-        float ca=.0012+.004*r+noise*.003+hurt*.004;vec3 c=vec3(texture2D(tDiffuse,u+d*ca).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*ca).b);
-        c=grade(c,ex*(1.+evf*.35));float l=dot(c,vec3(.33));float n=hash(gl_FragCoord.xy+fract(t)*917.)-.5;c+=n*mix(.055,.02,l)*(1.+evf*.7+noise*2.5);
-        c=mix(c,vec3(l)*vec3(.92,1.02,.98),evf*.35);c*=1.-smoothstep(.16,.95,r)*(.72+hurt*.2);c=mix(c,vec3(l*.7+.12*r,l*.12,l*.1),hurt*smoothstep(.02,.6,r));
+        float ln=floor(u.y*220.);float g=step(1.-noise*.16,hash(vec2(ln,floor(t*18.))));u.x+=g*(hash(vec2(ln,t))-.5)*.05*noise;
+        float ca=noise*.002+hurt*.003;vec3 c=vec3(texture2D(tDiffuse,u+d*ca).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*ca).b);
+        c=grade(c,ex*(1.+evf*.35));float l=dot(c,vec3(.33));float n=hash(gl_FragCoord.xy+fract(t)*917.)-.5;c+=n*mix(.016,.006,l)*(1.+evf*1.6+noise*4.);
+        c*=1.-smoothstep(.3,1.1,r)*(.42+hurt*.45);c=mix(c,vec3(l*.7+.12*r,l*.12,l*.1),hurt*smoothstep(.02,.6,r));
         c=mix(c,vec3(.95,.97,1.),white);c*=1.-black;gl_FragColor=vec4(c,1.);}` });
     this.c.addPass(this.f); this.u = this.f.uniforms;
   }

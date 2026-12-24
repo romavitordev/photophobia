@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildWorld } from './world.js';
 import { buildBody } from './body.js';
-import { buildHands } from './hands.js';
+import { rigView } from './hands.js';
 import { Entity } from './entity.js';
 import { PhotoCamera } from './photo.js';
 import { Post } from './post.js';
@@ -23,7 +23,7 @@ const G = { state: 'menu', gun: false, mag: 0, reserve: 0, reload: 0, swap: 0, s
 const keys = {}, sub = { t: 0 };
 let W, ent, photo, post, torch, bounce, dust, gun, handCam, muzzle, high = true;
 
-const GOALS = { inicio: 'Encontre a diretoria.', cadeado: 'A diretoria está trancada. Descubra o segredo do cadeado.', codigo: 'Leia o segredo na foto (Tab) e abra a diretoria.', diretoria: 'Registre o que restou do inquérito na diretoria.', sair: 'Volte ao corredor.', confronto: 'Use o visor para encontrá-la. Fotografe para dar corpo. Só então atire.', registro: 'Fotografe-a uma última vez.', fim: 'Saia pelo portão no fim do corredor.' };
+const GOALS = { inicio: 'Encontre a diretoria.', cadeado: 'A diretoria está trancada. Descubra o segredo do cadeado.', codigo: 'Leia o segredo na foto (Tab) e abra a diretoria.', diretoria: 'Registre o que restou do inquérito na diretoria.', sair: 'Volte ao corredor.', confronto: 'Use o visor para encontrá-la. Fotografe para dar corpo. Só então atire.', registro: 'Fotografe-a uma última vez.', fim: 'Olhe a última foto. Depois saia por onde entrou.', fuga: 'CORRA.' };
 const say = (text, t = 4.5) => { $('#sub').textContent = text; sub.t = t; };
 const goal = (s) => { G.step = s; G.t = 0; $('#obj').textContent = GOALS[s]; };
 
@@ -46,13 +46,13 @@ function makeDust() {
     fragmentShader: 'uniform float k;varying float a;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.,.9,.74)*a*k*smoothstep(.5,.1,r)*.5,1.);}' });
   const o = new THREE.Points(g, m); o.frustumCulled = false; scene.add(o); return o;
 }
-// Mãos enluvadas: evita a "arma flutuante".
+// Mãos, pistola e DSLR em primeira pessoa.
 function makeHands() {
-  gun = new THREE.Group(); const g = W.lib.service_pistol.clone(); g.rotation.y = Math.PI / 2; gun.add(g); gun.slide = g.children.find((c) => /slide/.test(c.name)); gun.slideX = gun.slide?.position.x ?? 0;
-  gun.add(...buildHands(W.M.floor.normalMap, W.M.wall.normalMap));
-  gun.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } }); gun.mats = new Set(); gun.traverse((o) => { if (o.isMesh) { if (!o.material.userData.c) { o.material = o.material.clone(); o.material.userData.c = o.material.color.clone(); } gun.mats.add(o.material); } }); gun.visible = false; cam.add(gun);
-  handCam = W.lib.Camera_01.clone(); handCam.children.slice().forEach((c) => /strap/.test(c.name) && c.removeFromParent()); handCam.traverse((o) => { if (o.isMesh) o.castShadow = false; }); handCam.visible = false; cam.add(handCam);
+  gun = rigView(W.lib.fp_pistola); gun.slide = gun.part('Slide'); gun.slideZ = gun.slide.position.z; gun.trigger = gun.part('Trigger');
+  handCam = rigView(W.lib.fp_camera); handCam.lcd = handCam.part('LCD').material; handCam.led = handCam.part('LED').material; handCam.led.emissive.set(0xff2a10); handCam.lcd.emissive.set(0xffffff); handCam.lcd.emissiveIntensity = 0; cam.add(gun, handCam);
 }
+// A tela da câmera mostra a última foto tirada.
+function showOnLcd(url) { new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; const m = handCam.lcd; m.emissiveMap?.dispose(); m.emissiveMap = t; m.emissiveIntensity = .16; m.needsUpdate = true; }); }
 
 function begin() { G.soft = $('#soft').checked; setQuality(); snd.start(); $('#menu').hidden = true; $('#hud').hidden = false; G.state = 'jogo'; goal('inicio'); say('Eu disse que não precisava voltar aqui.', 5); lockMouse(); }
 const lockMouse = () => { try { $('#c').requestPointerLock()?.catch?.(() => {}); } catch { /* sem suporte */ } };
@@ -83,7 +83,8 @@ function use() {
   if (i.id === 'pistola') { i.off = true; W.pistol.visible = false; G.gun = true; G.mag = 8; G.reserve = 8; G.swap = .5; snd.reload(); say('Oito no carregador, oito no bolso. Torcia para nunca mais precisar.'); }
   if (i.id === 'arquivo') { i.off = true; W.archivePrint.visible = false; photo.addArchive(); say('Uma foto da sala 3, do dia da perícia. Está no cartão. Dá para comparar.'); }
   if (i.id === 'municao') { i.off = true; i.obj.removeFromParent(); G.reserve += 8; snd.reload(); }
-  if (i.id === 'portao') { if (G.step === 'fim') finish(); else { snd.lock(false); say('Corrente por dentro. Por ora, ninguém sai por aqui.'); } }
+  if (i.id === 'portao') { snd.lock(false); say('Corrente por dentro. Ninguém sai por aqui.'); }
+  if (i.id === 'entrada') { if (G.step === 'fuga') finish(); else { snd.lock(false); say(G.step === 'fim' ? 'Emperrada. ...Tem alguma coisa atrás de mim.' : 'Ainda não. Não sem uma foto que preste.'); if (G.step === 'fim') chase(); } }
   if (i.passive) say('Fotografe. No cartão dá para ampliar e ler.');
 }
 function openPad() { overlay('cadeado'); $('#pad').hidden = false; $('#dials').replaceChildren(...[0, 1, 2, 3].map((k) => { const i = document.createElement('input'); i.inputMode = 'numeric'; i.maxLength = 1; i.setAttribute('aria-label', `Dígito ${k + 1}`); i.oninput = () => { i.value = i.value.replace(/\D/g, ''); if (i.value) i.nextElementSibling?.focus(); }; i.onkeydown = (e) => { if (e.key === 'Backspace' && !i.value) i.previousElementSibling?.focus(); }; return i; })); $('#dials input').focus(); }
@@ -91,10 +92,10 @@ function tryCode() { const v = [...document.querySelectorAll('#dials input')].ma
 
 // --- Fotografar
 async function snap() {
-  const s = await photo.shoot(ent, [gun, handCam, dust]); if (!s) return; if (!G.soft) post.u.white.value = .75; const ids = s.photo.subjects.map((q) => q.id);
+  const s = await photo.shoot(ent, [gun, handCam, dust]); if (!s) return; s.photo.ready.then(() => showOnLcd(s.photo.url)); if (!G.soft) post.u.white.value = .75; const ids = s.photo.subjects.map((q) => q.id);
   if (s.entity) {
     if (ent.photographable) { ent.materialize(s.locked); if (ent.solid < .1) post.u.noise.value = 1; if (!G.seen.mat) { G.seen.mat = 1; say('A foto deu corpo a ela. Agora posso acertar. E ela também.', 4); } else if (!s.locked) say('Fora de foco. Não vai durar.', 2.5); }
-    else if (ent.fallen && G.step === 'registro') { goal('fim'); W.doors.gate.open = 1; W.doors.gate.box.off = true; snd.lock(true); say('Olhe a foto. (Tab)', 6); G.release = 1; }
+    else if (ent.fallen && G.step === 'registro') { goal("fim"); G.lastX = P.pos.x; say("Olhe a foto. (Tab)", 6); G.release = 1; }
   }
   for (const id of ids) { if (G.seen[id]) continue; G.seen[id] = 1;
     if (id === 'aviso') { say('“Está anotado no quadro da sala 3.” E alguém apagou.'); if (['inicio', 'cadeado'].includes(G.step)) goal('cadeado'); }
@@ -102,6 +103,7 @@ async function snap() {
     if (id === 'documento') { say('Eu lembro de ter assinado. Não lembro de ninguém ter escrito embaixo.', 6); if (G.step === 'diretoria') { goal('sair'); blackout(); } }
     if (id === 'relogio') say('Só um círculo limpo na parede. O que ficava aqui?'); }
 }
+function chase() { goal('fuga'); G.cut = 1.4; const x = clamp(P.pos.x + 8.5, 9, 28.6); ent.release = 0; G.release = 0; ent.chase(x); snd.scream(); G.scream = 5; }
 function blackout() { W.lamps.forEach((l) => (l.dead = true)); snd.thud(); G.cut = 1.6; ent.hp = 100; ent.appear(26, 0, 'espreita'); G.check = 1; }
 
 // --- Arma
@@ -119,7 +121,7 @@ function resupply() { if (W.interact.some((i) => i.id === 'municao' && !i.off) |
 const puffs = []; function puff(p) { const o = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0x8a857a, transparent: true, opacity: .5, depthWrite: false })); o.position.copy(p); scene.add(o); puffs.push({ o, t: 0 }); }
 
 function hurt(n) { P.hp -= n; G.hurt = 1; P.shake = 1; G.regen = 5; snd.hurt(); if (P.hp <= 0) { overlay('morte'); showEnd('Mais uma.', 'O caso continua encerrado.', 'Tentar de novo', respawn); } }
-function respawn() { Object.assign(P, { hp: 100, yaw: Math.PI, pitch: 0 }); P.pos.set(18.4, 0, -3.4); ent.hp = 100; ent.solid = 0; ent.atk = 0; if (G.gun) { G.mag = 8; G.reserve = Math.max(G.reserve, 8); } goal('sair'); ent.appear(26, 0, 'espreita'); G.state = 'jogo'; G.hurt = 0; lockMouse(); }
+function respawn() { Object.assign(P, { hp: 100, yaw: Math.PI, pitch: 0 }); P.pos.set(18.4, 0, -3.4); ent.hp = 100; ent.solid = 0; ent.atk = 0; if (G.gun) { G.mag = 8; G.reserve = Math.max(G.reserve, 8); } if (G.step === 'fuga') { P.pos.set(20, 0, 0); P.yaw = Math.PI / 2; chase(); } else { goal('sair'); ent.appear(26, 0, 'espreita'); } G.state = 'jogo'; G.hurt = 0; lockMouse(); }
 function showEnd(h, p, b, fn) { const e = $('#end'); e.hidden = false; e.querySelector('h2').textContent = h; e.querySelector('p').textContent = p; $('#again').textContent = b; $('#again').onclick = () => { e.hidden = true; fn(); }; $('#again').focus(); }
 function finish() { overlay('fim'); showEnd('Fim do protótipo', `${photo.photos.length} fotos no cartão. Nenhuma confirma a sua conclusão.\n\nDaqui em diante a história ainda está sendo escrita.`, 'Recomeçar', () => location.reload()); }
 
@@ -127,15 +129,16 @@ function finish() { overlay('fim'); showEnd('Fim do protótipo', `${photo.photos
 function tick(dt) {
   G.t += dt; post.u.white.value = Math.max(0, post.u.white.value - dt * 3); const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), cr = keys.ControlLeft || keys.ControlRight, run = keys.ShiftLeft && f > 0 && !cr && !photo.up;
   const L = Math.hypot(f, s) || 1, sp = (cr ? 1.05 : run ? 3.5 : photo.up ? 1.15 : 1.95), sy = Math.sin(P.yaw), cy = Math.cos(P.yaw); P.vel.x = damp(P.vel.x, (-sy * f + cy * s) / L * sp, 9, dt); P.vel.z = damp(P.vel.z, (-cy * f - sy * s) / L * sp, 9, dt);
-  P.pos.addScaledVector(P.vel, dt); pushOut(W.boxes, P.pos, .27); if (P.pos.x > 30.9 && G.step === 'fim') return finish();
+  P.pos.addScaledVector(P.vel, dt); pushOut(W.boxes, P.pos, .27); if (G.step === 'fuga' && P.pos.x < .75) return finish();
   const v = P.vel.length(), pb = P.bob; P.bob += v * dt * (run ? 1.05 : 1.3); if (Math.floor(pb) !== Math.floor(P.bob) && v > .4) snd.step(run); P.h = damp(P.h, cr ? CROUCH : EYE, 9, dt); P.camUp = photo.up;
-  P.shake = Math.max(0, P.shake - dt * 2); P.kick = damp(P.kick, 0, 11, dt); const am = Math.min(1, v / 2) * .022, br = Math.sin(performance.now() * .0013) * .004;
+  P.shake = Math.max(0, P.shake - dt * 2); P.kick = damp(P.kick, 0, 11, dt); const am = Math.min(1.7, v / 2) * .026, now = performance.now() / 1000, br = Math.sin(now * 1.3) * .004, swx = (Math.sin(now * .83) + Math.sin(now * 1.71) * .5) * .0035, swy = (Math.sin(now * .67 + 1) + Math.sin(now * 1.37) * .5) * .004; // câmera na mão
   cam.position.set(P.pos.x + cy * Math.sin(P.bob * Math.PI) * am * .6, P.h + Math.abs(Math.cos(P.bob * Math.PI)) * am + br, P.pos.z - sy * Math.sin(P.bob * Math.PI) * am * .6);
-  cam.rotation.set(P.pitch + P.kick * .035 + (Math.random() - .5) * P.shake * .04, P.yaw + (Math.random() - .5) * P.shake * .04, -s * v * .004 + P.shake * .03, 'YXZ');
+  cam.rotation.set(P.pitch + swx + P.kick * .035 + (Math.random() - .5) * P.shake * .04, P.yaw + swy + (Math.random() - .5) * P.shake * .04, -s * v * .004 + P.shake * .03, 'YXZ');
   photo.update(dt, ent); post.u.noise.value = damp(post.u.noise.value, photo.active && ent.state === 'eterea' ? clamp(1 - ent.dist / 7, 0, 1) * (G.soft ? .3 : .9) : 0, 6, dt); const fov = photo.k > .5 ? 2 * Math.atan(Math.tan(27 * Math.PI / 180) / photo.zoom) * 180 / Math.PI : FOV - photo.k * 14; if (Math.abs(fov - cam.fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(true);
-  ent.update(dt, P, { hurt, faded: () => say('Perdeu o corpo. Está no corredor de novo, em algum lugar.', 3.5) }); story(dt); lights(dt); view(dt);
+  ent.update(dt, P, { hurt, faded: () => say('Perdeu o corpo. Está no corredor de novo, em algum lugar.', 3.5) }); story(dt); ambience(dt); lights(dt); view(dt);
   G.hurt = Math.max(P.hp < 35 ? .35 : 0, G.hurt - dt * .7); G.regen = Math.max(0, (G.regen || 0) - dt); if (!G.regen && P.hp < 60) P.hp = Math.min(60, P.hp + dt * 4); const danger = P.hp < 45 || (ent.photographable && ent.dist < 4.5); G.heart = (G.heart || 0) - dt; if (danger && G.heart <= 0) { snd.heart(); G.heart = P.hp < 45 ? .8 : 1.05; }
   G.swap = Math.max(0, G.swap - dt); if (photo.up && G.gun) G.swap = .42; if (G.reload > 0 && (G.reload -= dt) <= 0) { const n = Math.min(8 - G.mag, G.reserve); G.mag += n; G.reserve -= n; }
+  const ef = clamp((v - 2.2) / 1.2, 0, 1) * .8 + (P.hp < 45 ? .5 : 0); G.puff = damp(G.puff || 0, ef, ef > (G.puff || 0) ? .8 : .25, dt); G.br = (G.br || 0) - dt * (.55 + G.puff); if (G.puff > .1 && G.br <= 0) { G.br = 1.35; snd.breath(Math.min(1, G.puff)); }
   if (sub.t > 0 && (sub.t -= dt) <= 0) $('#sub').textContent = '';
   for (const q of puffs.slice()) { q.t += dt; q.o.scale.setScalar(1 + q.t * 4); q.o.material.opacity = .45 * (1 - q.t * 1.6); if (q.t > .6) { q.o.removeFromParent(); q.o.geometry.dispose(); q.o.material.dispose(); puffs.splice(puffs.indexOf(q), 1); } }
   const d = W.doors.dir; d.obj.rotation.y = damp(d.obj.rotation.y, d.target, 2, dt); if (W.doors.gate.open) W.doors.gate.obj.position.z = damp(W.doors.gate.obj.position.z, 1.85, 1, dt); snd.listener(cam.position, cam.getWorldDirection(v3()));
@@ -147,20 +150,28 @@ function story(dt) {
   if (G.step === 'codigo' && G.t > 40 && !G.seen.hint) { G.seen.hint = 1; say('Os números estão na foto do quadro. Tab abre o cartão, a roda amplia.', 7); }
   if (G.step === 'sair' && P.pos.z > -1.35) { goal('confronto'); ent.set('eterea'); say('Frio. Alguma coisa está respirando neste corredor.', 5); }
   if (G.release && ent.fallen) { G.release += dt; ent.b.setSolid(clamp(1 - (G.release - 1) / 3, 0, 1)); if (G.release > 4) { ent.hide(); ent.solid = 0; G.release = 0; } }
+  // Perseguição: começa quando ele tenta ir embora.
+  if (G.step === 'fim' && !G.release && G.t > 5 && (P.pos.x < (G.lastX ?? 20) - 1.5 || G.t > 25)) { chase(); say('Não olha para trás.', 3); }
+  if (G.step === 'fuga' && (G.scream -= dt) < 0) { G.scream = 4 + Math.random() * 3; snd.scream(); }
 }
+// Barulhos do prédio: nunca explicados, nunca no mesmo intervalo.
+function ambience(dt) { if (G.step === 'fuga' || (G.amb = (G.amb ?? 9) - dt) > 0) return; G.amb = 7 + Math.random() * 15; const a = Math.random() * 6.28, d = 7 + Math.random() * 9; snd.far(v3(P.pos.x + Math.cos(a) * d, Math.random() < .4 ? 3.4 : 1, P.pos.z + Math.sin(a) * d * .6), Math.floor(Math.random() * 6)); }
 function lights(dt) {
   const T = performance.now() / 1000, dir = cam.getWorldDirection(v3()), near = ent.state === 'eterea' ? clamp(1 - ent.dist / 6, 0, 1) : 0; G.cut = Math.max(0, (G.cut || 0) - dt);
   let k = P.torch === false ? 0 : 1; const fl = Math.sin(T * 37) * Math.sin(T * 13.3); if (G.cut > 0) k *= G.soft ? .35 : fl > -.1 ? .12 : .8; else if (near > .3 && !G.soft && fl > .82) k *= .35;
   G.tk = damp(G.tk || 0, k, 30, dt); P.aim = (P.aim || dir.clone()).lerp(dir, 1 - Math.exp(-11 * dt)).normalize(); const right = v3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
-  torch.position.copy(cam.position).addScaledVector(right, .17).add(v3(0, -.17, 0)); torch.target.position.copy(torch.position).addScaledVector(P.aim, 5).addScaledVector(right, -.1); const near2 = rayBoxes(W.boxes, cam.position, P.aim, 14, true), toE = ent.focusPoint().sub(cam.position), eD = toE.length(), reach = Math.min(near2, (ent.physical || ent.fallen) && toE.dot(P.aim) / eD > .86 ? eD * .95 : 14, P.aim.y < -.02 ? P.h / -P.aim.y : 14); G.ex = damp(G.ex ?? 90, clamp(9 + 17 * Math.pow(reach, 1.35), 12, 330), 7, dt); torch.intensity = G.ex * G.tk; for (const m of gun.mats) m.color.copy(m.userData.c).multiplyScalar(clamp(1.9 / G.ex, .008, .16)); // adaptação do olho: perto não estoura, longe alcança
+  torch.position.copy(cam.position).addScaledVector(right, .17).add(v3(0, -.17, 0)); torch.target.position.copy(torch.position).addScaledVector(P.aim, 5).addScaledVector(right, -.1); const near2 = rayBoxes(W.boxes, cam.position, P.aim, 14, true), toE = ent.focusPoint().sub(cam.position), eD = toE.length(), reach = Math.min(near2, (ent.physical || ent.fallen) && toE.dot(P.aim) / eD > .86 ? eD * .95 : 14, P.aim.y < -.02 ? P.h / -P.aim.y : 14); G.ex = damp(G.ex ?? 90, clamp(9 + 17 * Math.pow(reach, 1.35), 11, 105), 7, dt); torch.intensity = G.ex * G.tk; gun.light.value = handCam.light.value = clamp(3.2 / G.ex, .012, .22); gun.fill.value = handCam.fill.value = .025 + .42 * G.tk; // adaptação do olho: perto não estoura, longe alcança
    dust.material.uniforms.o.value.copy(torch.position); dust.material.uniforms.d.value.copy(P.aim); dust.material.uniforms.k.value = G.tk; dust.material.uniforms.t.value = T; dust.material.uniforms.px.value = innerHeight;
   const hit = rayBoxes(W.boxes, cam.position, P.aim, 12, true), hy = P.aim.y < -.02 ? P.h / -P.aim.y : P.aim.y > .02 ? (W.H - P.h) / P.aim.y : 99, L = Math.min(hit, hy, 12); bounce.position.copy(cam.position).addScaledVector(P.aim, Math.max(.3, L - .5)); bounce.intensity = damp(bounce.intensity, G.tk * 2.6 / (1 + L * .22), 12, dt);
   for (const l of W.lamps) { const on = l.dead ? 0 : G.soft ? .6 : (Math.sin(T * 1.7) + Math.sin(T * 5.3) + Math.sin(T * 11) > .2 ? 1 : .06); if (!G.soft && on < .1 && l.last === 1 && Math.hypot(P.pos.x - l.l.position.x, P.pos.z) < 6) snd.zap(); l.last = on; l.l.intensity = l.power * on; l.tm.emissiveIntensity = on * 2.6; }
   G.muzzle = Math.max(0, (G.muzzle || 0) - dt); muzzle.position.copy(cam.position).addScaledVector(dir, .7); muzzle.intensity = G.muzzle > 0 ? (G.soft ? 8 : 26) : 0;
 }
 function view(dt) {
-  const show = G.gun && photo.k < .5; gun.visible = show; if (show) { const sw = clamp(G.swap / .42, 0, 1) * (G.muzzle > 0 || P.kick > .12 ? 0 : 1), rl = G.reload > 0 ? Math.sin(Math.PI * (1.5 - G.reload) / 1.5) : 0, b = Math.sin(P.bob * Math.PI) * .008; gun.position.set(.085 + b, -.128 - sw * .22 - photo.k * .3 - rl * .07 + Math.abs(b) * .5, -.34 + P.kick * .05); gun.rotation.set(P.kick * .22 - sw * .6 - rl * .5, .03, rl * .5); if (gun.slide) gun.slide.position.x = gun.slideX - (P.kick > .55 ? .026 : 0); }
-  handCam.visible = photo.k > .02 && photo.k < .8; if (handCam.visible) { handCam.position.set(.04, -.42 + photo.k * .38, -.3); handCam.rotation.set(-.5 + photo.k * .5, Math.PI, 0); }
+  const b = Math.sin(P.bob * Math.PI) * .007, sy = Math.abs(b) * .6, k = photo.k, armedView = G.gun && !photo.up && k < .45; // só um conjunto por vez nas mãos
+  gun.visible = armedView; if (armedView) { const sw = P.kick > .12 ? 0 : clamp(G.swap / .42, 0, 1), rl = G.reload > 0 ? Math.sin(Math.PI * (1.5 - G.reload) / 1.5) : 0; gun.position.set(.062 + b, -.092 - sw * .26 - k * .3 - rl * .08 + sy, -.36 + P.kick * .045); gun.rotation.set(P.kick * .16 - sw * .7 - rl * .45, .02, rl * .35); gun.slide.position.z = gun.slideZ + (P.kick > .5 || (G.gun && !G.mag && G.reload <= 0) ? .034 : 0); gun.trigger.rotation.x = 0; }
+  const low = G.gun && !photo.up ? 1 : 0, e = k * k * (3 - 2 * k); G.camLow = damp(G.camLow ?? 0, low, 9, dt); handCam.visible = k < .8 && G.camLow < .9 && !armedView;
+  if (handCam.visible) { handCam.position.set(.155 * (1 - e) + b + .008 * e, -.215 + e * .175 - G.camLow * .4 + sy, -.37 + e * .16); handCam.rotation.set(-.5 * (1 - e), .2 * (1 - e), -.1 * (1 - e)); }
+  handCam.led.emissiveIntensity = photo.charge >= 1 ? 1.4 : Math.sin(performance.now() * .02) > .6 ? .5 : 0;
 }
 function hud(dt) {
   const u = post.u; u.t.value = performance.now() / 1000 % 100; u.evf.value = photo.k > .8 ? 1 : 0; u.hurt.value = G.hurt; u.black.value = photo.k > .35 && photo.k < .8 ? 1 - Math.abs(photo.k - .575) / .225 : 0;
@@ -174,5 +185,5 @@ function frame(dt) {
   if (G.state === 'jogo') tick(dt); else if (G.state === 'menu') { const q = performance.now() * .00012; cam.position.set(3.2, 1.55, .35); cam.rotation.set(0, -Math.PI / 2 + Math.sin(q) * .12, 0, 'YXZ'); cam.updateMatrixWorld(); lights(dt); }
   if (G.state === 'galeria' || G.state === 'cadeado') return; hud(dt); post.render();
 }
-if (dev) window.__ph = { G, P, code, keys, get ent() { return ent; }, get photo() { return photo; }, get W() { return W; }, cam, renderer, snap, fire, use, tick, frame, step: (n, dt = 1 / 30) => { for (let i = 0; i < n && G.state === 'jogo'; i++) tick(dt); } };
+if (dev) window.__ph = { G, P, code, keys, get ent() { return ent; }, get photo() { return photo; }, get W() { return W; }, cam, renderer, snap, fire, use, chase, tick, frame, step: (n, dt = 1 / 30) => { for (let i = 0; i < n && G.state === 'jogo'; i++) tick(dt); } };
 init().catch((e) => { console.error(e); $('#play').textContent = 'Não foi possível carregar. Recarregue a página.'; });

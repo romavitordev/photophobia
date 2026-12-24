@@ -10,9 +10,9 @@ import { dedup, prune, weld, simplify, textureCompress, meshopt } from '@gltf-tr
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const TEX = ['peeling_painted_wall', 'old_linoleum_flooring_01', 'worn_plaster_wall', 'green_metal_rust', 'wood_peeling_paint_weathered'];
-const MODELS = ['SchoolDesk_01', 'SchoolChair_01', 'service_pistol', 'metal_office_desk', 'wooden_bookshelf_worn',
-  'korean_fire_extinguisher_01', 'metal_trash_can', 'wall_clock', 'mounted_fluorescent_lights', 'cardboard_box_01',
-  'wheelchair_01', 'vintage_telephone_wall_clock', 'drawer_cabinet', 'binder_notebook', 'Camera_01'];
+const MODELS = ['SchoolDesk_01', 'SchoolChair_01', 'metal_office_desk', 'wooden_bookshelf_worn',
+  'korean_fire_extinguisher_01', 'metal_trash_can', 'wall_clock', 'cardboard_box_01',
+  'wheelchair_01', 'vintage_telephone_wall_clock', 'drawer_cabinet', 'binder_notebook'];
 const MAX_TRIS = 9000;
 const only = process.argv.slice(2);
 const want = (id) => !only.length || only.includes(id);

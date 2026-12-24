@@ -12,5 +12,5 @@ description: Baixa materiais PBR e modelos 3D CC0 do Poly Haven e os otimiza par
 ## Armadilhas já encontradas
 - Muitos modelos trazem **variantes lado a lado** (limpo/enferrujado, `_a`/`_b`, aberto/fechado). Esconda as que sobram e só então meça o centro.
 - `NODE_ENV=production` faz o npm pular as devDependencies: use `npm install --include=dev`.
-- Limite usado: 9 mil triângulos por objeto, texturas de 1024 px. Os 15 modelos e 5 materiais somam cerca de 7 MB.
+- Limite usado: 9 mil triângulos por objeto, texturas de 1024 px. Mantenha o conjunto abaixo de 10 MB.
 - Mapa ARM = oclusão (R), rugosidade (G), metal (B): o mesmo arquivo serve aos três canais, com `metalness: 1`.
