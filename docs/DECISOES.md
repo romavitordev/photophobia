@@ -1,0 +1,29 @@
+# Decisões: o que é canônico e o que ainda está em aberto
+
+Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmação do autor. O código segue a mesma regra. Nos documentos do jogo, **toda tarja preta é uma pergunta em aberto**.
+
+## Decidido
+- Primeira pessoa; investigação, terror sobrenatural e psicológico, fotografia e armas de fogo.
+- Protagonista: ex-policial, hoje fotojornalista. Orgulhoso, determinado, com dificuldade de admitir erros. Não conhecia nenhuma vítima.
+- Ele conduziu a investigação do atentado, acusou um inocente, ignorou inconsistências e pediu o encerramento do caso.
+- O atentado foi cometido por alguém de fora da escola, nunca identificado.
+- A escola foi interditada e abandonada.
+- O sobrenatural é real. As entidades são vítimas inocentes; nem todas são hostis.
+- A câmera documenta, investiga (galeria, ampliar, comparar) e materializa entidades. Armas não ferem o que não foi materializado.
+
+## Em aberto (não responder por conta própria)
+1. Quem foi o responsável? 2. Qual a motivação? 3. Quantas vítimas? 4. O que houve com o acusado? 5. Qual a sequência do dia? 6. Por que as manifestações permanecem? 7. Há entidade central? 8. Qual a relação entre o passado dele e as aparições? 9. Qual o desfecho?
+
+## Possibilidades usadas no protótipo (provisórias)
+| No protótipo | Por que está aqui | Precisa de confirmação |
+|---|---|---|
+| Foto mostra o que o olho não vê (giz apagado) | Faz a câmera servir à investigação antes do combate | Vira regra geral da câmera? |
+| Depois da queda, a última foto mostra a pessoa inteira | Dá fim ao confronto registrando, não matando | Pode responder à pergunta 6; cuidado |
+| Anotação à mão no pedido de encerramento | Recompensa ampliar a foto | Quem escreveu? |
+| Relógio ausente na sala 3 | Demonstra a comparação antigo × atual | Não significa nada ainda |
+| Pistola encontrada na diretoria | Só para testar o ciclo | De onde vem a arma dele? |
+| Presença adulta, de camisa e calça | Corpo genérico, sem identidade | Quem é ela? |
+| Barra de tinta verde, avisos em português | Referência visual de escola pública brasileira | País, cidade e época |
+
+## Cuidado com o tema
+O jogo trata de um atentado em escola. O protótipo não mostra o ato, não usa crianças como inimigos e avisa sobre o conteúdo antes de começar.

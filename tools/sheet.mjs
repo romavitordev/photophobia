@@ -1,0 +1,3 @@
+// Junta capturas numa folha de contato: node tools/sheet.mjs saida.jpg colunas a.png b.png ...
+import sharp from 'sharp'; const [out, cols, ...f] = process.argv.slice(2), w = 760, h = 430;
+await sharp({ create: { width: w * cols, height: h * Math.ceil(f.length / cols), channels: 3, background: '#000' } }).composite(await Promise.all(f.map(async (p, i) => ({ input: await sharp(p).resize(w, h, { fit: 'contain', background: '#000' }).toBuffer(), left: (i % cols) * w, top: Math.floor(i / cols) * h })))).jpeg({ quality: 88 }).toFile(out);
