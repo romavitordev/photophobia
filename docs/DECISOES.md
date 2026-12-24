@@ -12,6 +12,10 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 - Visão do personagem: natural, de olho humano, sem filtro de tela. O medo vem do ambiente, escuro e opressivo, com Outlast 1 como referência.
 - Tela inicial com chiado e falhas de sinal, no espírito de Outlast, com novo jogo, carregar e salvar. O efeito só existe nos menus.
 - Mãos, câmera DSLR e arma realistas em primeira pessoa.
+- Há um velho na cadeira de rodas, visível só depois de fotografado de perto. Parece inofensivo, diz que é o zelador e que levou um tiro na cintura. Se o jogador se aproxima, ele salta e grita; um tiro na cabeça o mata na hora.
+- Portas batendo rápido são o sinal visual de que a assombração está no local.
+- Munição é encontrada em caixas de munição.
+- Modo foto na pausa, separado da câmera do personagem. Filtros de imagem só existem nele e nos menus.
 - A câmera documenta, investiga (galeria, ampliar, comparar) e materializa entidades. Armas não ferem o que não foi materializado.
 
 ## Em aberto (não responder por conta própria)
@@ -28,6 +32,8 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 | Relógio ausente na sala 3 | Demonstra a comparação antigo × atual | Não significa nada ainda |
 | Pistola encontrada na diretoria | Só para testar o ciclo | De onde vem a arma dele? |
 | Presença adulta, de camisa e calça | Corpo genérico, sem identidade | Quem é ela? |
+| Texto exato das falas do zelador e "Ele nem tinha uma arma.", dita depois do tiro | Liga o tiro ao orgulho e à culpa dele | O tom serve? Quem atirou no zelador, e quando? |
+| Zelador morto por tiro comum | A foto de perto já o materializou | Confirma a regra de materialização? |
 | Barra de tinta verde, avisos em português | Referência visual de escola pública brasileira | País, cidade e época |
 
 ## Cuidado com o tema

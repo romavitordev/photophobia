@@ -8,12 +8,16 @@ const $ = (s) => document.querySelector(s);
 export class PhotoCamera {
   constructor(renderer, scene, cam, world, sound) {
     Object.assign(this, { r: renderer, scene, cam, W: world, snd: sound });
-    this.photos = []; this.up = false; this.k = 0; this.zoom = 1; this.zoomT = 1; this.charge = 1; this.lock = 0; this.flashT = 0;
+    this.photos = []; this.up = false; this.k = 0; this.dim = []; this.hidden = null; this.zoom = 1; this.zoomT = 1; this.charge = 1; this.lock = 0; this.flashT = 0;
     this.pc = new THREE.PerspectiveCamera(50, 1.5, .05, 60); for (const l of [LAYER.GHOST, LAYER.PHOTO]) this.pc.layers.enable(l);
     this.rt = new THREE.WebGLRenderTarget(PW, PH, { type: THREE.HalfFloatType, samples: 4 }); this.out = new THREE.WebGLRenderTarget(PW, PH);
     this.flash = new THREE.SpotLight(0xf3f6ff, 0, 22, .92, .7, 1.7); this.flash.castShadow = true; this.flash.shadow.mapSize.set(1024, 1024); this.flash.shadow.autoUpdate = false; this.flash.shadow.bias = -.0012; scene.add(this.flash, this.flash.target);
     this.qm = new THREE.ShaderMaterial({ depthTest: false, uniforms: { m: { value: this.rt.texture }, ex: { value: 1.2 }, s: { value: 0 }, old: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: `uniform sampler2D m;uniform float ex,s,old;varying vec2 vUv;${GRADE}void main(){vec3 c=grade(texture2D(m,vUv).rgb,ex);float l=dot(c,vec3(.3,.59,.11));c=mix(c,l*vec3(.98,.86,.68)*.92+.05,old);vec2 d=vUv-.5;c*=1.-dot(d,d)*.75;c+=(hash(gl_FragCoord.xy+s)-.5)*mix(.05,.09,old);gl_FragColor=vec4(c,1.);}` });
+    // Fotômetro: reduz a cena já fotografada a uma grade pequena de luminância para acertar a exposição antes de revelar.
+    this.mt = new THREE.WebGLRenderTarget(48, 32, { type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.mb = new Float32Array(48 * 32 * 4);
+    this.mm = new THREE.ShaderMaterial({ depthTest: false, uniforms: { m: { value: this.rt.texture } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D m;varying vec2 vUv;void main(){float l=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++)l+=dot(min(texture2D(m,vUv+(vec2(float(i),float(j))-1.5)/vec2(192.,128.)).rgb,vec3(64.)),vec3(.2126,.7152,.0722));gl_FragColor=vec4(l/16.);}' });
+    this.ms = new THREE.Scene().add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mm));
     this.qs = new THREE.Scene().add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.qm)); this.qc = new THREE.Camera();
     this.gallery = new Gallery(this);
   }
@@ -37,23 +41,32 @@ export class PhotoCamera {
   }
   setFlash(on) { const d = this.aim(); this.flash.position.copy(this.cam.position).addScaledVector(v3(0, 1, 0), .09); this.flash.target.position.copy(this.cam.position).addScaledVector(d, 5); this.flash.target.updateMatrixWorld(); this.flash.updateMatrixWorld(); const L = rayBoxes(this.W.boxes, this.cam.position, d, 12, true), low = d.y < -.02 ? this.cam.position.y / -d.y : 12; this.flash.intensity = on ? clamp(9.5 * Math.pow(Math.min(L, low, this.subjectDist ?? 12), 1.9), 2.5, 600) : 0; // medição TTL
      this.flash.shadow.needsUpdate = true; }
+  // Documento enquadrado: expõe para o papel ficar claro com a tinta legível. Resto: só segura o que estouraria.
+  meter(doc) {
+    const r = this.r, prev = r.getRenderTarget(); r.setRenderTarget(this.mt); r.render(this.ms, this.qc); r.readRenderTargetPixels(this.mt, 0, 0, 48, 32, this.mb); r.setRenderTarget(prev); const v = [];
+    const hy = doc ? clamp(doc.size * .4 / (doc.dist * Math.tan(THREE.MathUtils.degToRad(this.pc.fov) / 2)), .04, 2) : 9, hx = doc ? hy / 1.5 : 9, cx = doc?.x ?? 0, cy = doc?.y ?? 0;
+    for (let j = 0; j < 32; j++) for (let i = 0; i < 48; i++) if (Math.abs((i + .5) / 24 - 1 - cx) < Math.max(hx, .03) && Math.abs((j + .5) / 16 - 1 - cy) < Math.max(hy, .04)) v.push(this.mb[(j * 48 + i) * 4]);
+    if (!v.length) return 1.2; v.sort((a, b) => a - b); const hi = Math.max(1e-4, v[Math.floor(v.length * (doc ? .8 : .97))]); return doc ? clamp(.95 / hi, .02, 12) : clamp(1.5 / hi, .25, 1.2);
+  }
   async shoot(ent, hide = []) {
     if (!this.active || this.charge < 1) { this.snd.dry(); return null; }
     this.charge = 0; this.snd.shutter(); this.syncCam();
-    const found = this.W.subjects.filter((s) => !s.off).map((s) => ({ s, f: this.framed(s.pos, s.max, s.normal) })).filter((q) => q.f);
+    const found = this.W.subjects.filter((s) => !s.off).map((s) => ({ s, f: this.framed(s.pos, s.max * (.6 + .4 * this.zoom), s.normal) })).filter((q) => q.f);
+    const vulto = this.hidden?.photographable ? this.framed(this.hidden.focus, 3.1) : null; if (vulto) for (const q of found.slice()) if (q.s.id === 'cadeira') found.splice(found.indexOf(q), 1);
     const e = ent.photographable || ent.fallen ? this.framed(ent.focusPoint(), 9) : null, locked = this.lock >= 1;
-    this.subjectDist = e?.dist ?? Math.min(12, ...found.map((q) => q.f.dist + .3)); this.setFlash(true); const vis = hide.map((h) => [h, h.visible]); hide.forEach((h) => (h.visible = false)); ent.prePhoto?.(!!e);
+    this.subjectDist = vulto?.dist ?? e?.dist ?? Math.min(12, ...found.map((q) => q.f.dist + .3)); this.setFlash(true); const vis = hide.map((h) => [h, h.visible]); hide.forEach((h) => (h.visible = false)); ent.prePhoto?.(!!e); if (vulto) this.hidden.expose(true); const dims = this.dim.map((l) => l.intensity); this.dim.forEach((l) => (l.intensity *= .08)); // só o flash ilumina: sem a mancha da lanterna
     if (e && ent.fallen) { this.pc.lookAt(ent.pos.clone().setY(1.02)); this.pc.fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(1.12 / e.dist)), 30, 95); this.pc.updateProjectionMatrix(); this.pc.updateMatrixWorld(true); } // a foto enquadra quem deveria estar em pé
-    const blob = this.render(this.pc, 0); ent.postPhoto?.(); vis.forEach(([h, v]) => (h.visible = v));
+    const d = found.find((q) => q.s.doc), blob = this.render(this.pc, 0, { size: d?.s.size, ...d?.f }); ent.postPhoto?.(); this.dim.forEach((l, i) => (l.intensity = dims[i])); if (vulto) this.hidden.expose(false); vis.forEach(([h, v]) => (h.visible = v));
     this.flashT = .16; this.lock = 0;
     const photo = { id: this.photos.length + 1, subjects: found.map((q) => ({ id: q.s.id, title: q.s.title, note: q.s.note })), kind: 'FOTO', url: null };
     if (e) photo.subjects.push({ id: ent.fallen ? 'registro' : 'presenca', title: ent.fallen ? 'Registro' : 'Presença', note: ent.fallen ? 'No visor havia um corpo destruído. Na foto há uma pessoa em pé.' : 'Não estava lá quando baixei a câmera.' });
+    if (vulto) photo.subjects.push({ id: 'zelador', title: 'O velho na cadeira', note: 'Uniforme de zelador, mancha escura na cintura. A cadeira estava vazia quando levantei a câmera.' });
     this.photos.push(photo); photo.ready = blob.then((b) => { photo.url = URL.createObjectURL(b); this.gallery.refresh(); });
-    return { photo, entity: e, locked };
+    return { photo, entity: e, locked, vulto };
   }
-  render(cam, old) { // síncrono na GPU, assíncrono na leitura
+  render(cam, old, doc) { // síncrono na GPU, assíncrono na leitura
     const r = this.r, prev = r.getRenderTarget(); r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, cam);
-    this.qm.uniforms.s.value = Math.random() * 100; this.qm.uniforms.old.value = old; r.setRenderTarget(this.out); r.render(this.qs, this.qc); r.setRenderTarget(prev);
+    this.qm.uniforms.s.value = Math.random() * 100; this.qm.uniforms.old.value = old; this.qm.uniforms.ex.value = old ? 1.2 : this.meter(doc?.size ? doc : null); r.setRenderTarget(this.out); r.render(this.qs, this.qc); r.setRenderTarget(prev);
     const buf = new Uint8Array(PW * PH * 4);
     return r.readRenderTargetPixelsAsync(this.out, 0, 0, PW, PH, buf).then(() => { const c = document.createElement('canvas'); c.width = PW; c.height = PH; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf.buffer), PW, PH), 0, 0); this.lastCanvas = c; return new Promise((ok) => c.toBlob(ok, 'image/jpeg', .9)); });
   }

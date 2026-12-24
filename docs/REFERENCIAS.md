@@ -28,3 +28,12 @@ Não encontrei nenhum, feito com o 5.6, que seja terror em primeira pessoa com f
 
 YouTube: [Claude Opus 5.6 Is a 3D Game Dev Genius](https://www.youtube.com/watch?v=QaIkIWzN0Pg) · [Reality Check](https://www.youtube.com/watch?v=ujoT3IIwgSM) · [10 horas para um jogo 3D completo](https://www.youtube.com/watch?v=SJ1J_uXme-I)
 Catálogos: [VibeGamer](https://vibegamer.io/model/claude-opus-5-6-games) · [awesome-opus-5.6](https://github.com/fengyiqicoder/awesome-opus-5.6) · [Tutorial da Meshy](https://www.meshy.ai/tutorials/make-a-first-person-3d-game-with-claude-opus-5-6-and-meshy)
+
+## Bibliotecas de som pesquisadas (dezembro de 2026)
+| Fonte | Licença | Uso |
+|---|---|---|
+| [BigSoundBank](https://bigsoundbank.com/licenses.html) | CC0 | Usada: passos, portas, arma, câmera, vento, gritos de adultos |
+| [OpenGameArt, 100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | CC0 | Reserva |
+| [Kenney](https://kenney.nl/assets/category:Audio) | CC0 | Reserva; som de interface |
+
+O motor continua sendo o Web Audio do navegador, que já posiciona o som em 3D. Nenhum som de criança é usado.

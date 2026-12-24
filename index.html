@@ -10,11 +10,14 @@
 <body>
 <canvas id="c" aria-label="Jogo em primeira pessoa"></canvas>
 <div id="hud" hidden>
-  <div id="dot"></div><p id="prompt"></p><p id="obj"></p><p id="sub" role="status" aria-live="polite"></p><p id="ammo"></p><p id="keys"></p><p id="saved" role="status"></p>
+  <div id="dot"></div><p id="prompt"></p><p id="obj"></p><p id="sub" role="status" aria-live="polite"></p><p id="ammo"></p><p id="keys"></p><p id="shoot" hidden>ATIRE <span>botão esquerdo</span></p><p id="saved" role="status"></p>
   <div id="evf"><div class="frame"><i></i><i></i><i></i><i></i><div id="ret"></div><div class="top"><span>● CARTÃO <b id="e-n">000</b></span><span id="e-z">35mm</span></div><div class="bot"><span>1/60 &nbsp; f/2.8 &nbsp; ISO 6400</span><span id="e-f">FLASH PRONTO</span></div></div></div>
 </div>
 <canvas id="snow" hidden aria-hidden="true"></canvas>
 <main id="menu" hidden><h1 data-t="PHOTOPHOBIA">PHOTOPHOBIA</h1><p id="m-pausa">Pausado</p><nav id="m-nav" aria-label="Menu"></nav></main>
+<section id="foto" hidden aria-label="Modo foto"><div id="f-quadro"><svg id="f-grade" preserveAspectRatio="none" aria-hidden="true"></svg><i id="f-ponto"></i></div>
+<aside><nav aria-label="Ajustes"><button data-aba="camera">Câmera</button><button data-aba="luz">Luzes</button><button data-aba="imagem">Imagem</button><button data-aba="quadro">Quadro</button></nav><div id="f-painel"></div><footer><button id="f-tirar">Salvar foto (Enter)</button><button id="f-limpar">Ocultar controles (H)</button><button id="f-zerar">Restaurar</button><button id="f-sair">Voltar (Esc)</button></footer></aside>
+<div id="f-pe"><img id="f-mini" alt="Última foto salva" hidden><p id="f-nota" role="status"></p></div><div id="f-prog" aria-hidden="true"></div></section>
 <section id="boot"><div><h2>Antes de começar</h2>
   <p>Contém terror, violência, sustos e a investigação de um atentado em uma escola.</p>
   <p>A tela inicial tem chiado e falhas de imagem, e o jogo tem clarões e luz piscando. Se você tem fotossensibilidade, marque a opção abaixo.</p>
@@ -22,7 +25,7 @@
   <p class="dim">Use fones. Precisa de teclado e mouse.</p>
   <button id="boot-ok" disabled>Carregando <span id="pct">0</span>%</button></div></section>
 <template id="t-opcoes"><fieldset><legend>Imagem</legend><label><input type="radio" name="q" value="alta"> Alta</label><label><input type="radio" name="q" value="leve"> Leve</label></fieldset><label><input type="checkbox" name="soft"> Suavizar clarões, falhas e luz piscando</label><label>Volume <input type="range" name="vol" min="0" max="1" step="0.05"></label></template>
-<template id="t-controles"><dl><dt>W A S D</dt><dd>andar</dd><dt>Shift · Ctrl</dt><dd>correr · agachar</dd><dt>Botão direito</dt><dd>levantar a câmera</dd><dt>Botão esquerdo</dt><dd>fotografar ou atirar</dd><dt>Roda</dt><dd>zoom da lente</dd><dt>Tab</dt><dd>galeria de fotos</dd><dt>E · F · R</dt><dd>interagir · lanterna · recarregar</dd><dt>Esc</dt><dd>pausar e salvar</dd></dl></template>
+<template id="t-controles"><dl><dt>W A S D</dt><dd>andar</dd><dt>Shift · Ctrl</dt><dd>correr · agachar</dd><dt>Q</dt><dd>levantar ou guardar a câmera</dd><dt>Botão direito</dt><dd>mirar com a arma</dd><dt>Botão esquerdo</dt><dd>fotografar ou atirar</dd><dt>Roda</dt><dd>zoom da lente</dd><dt>Tab</dt><dd>galeria de fotos</dd><dt>E · F · R</dt><dd>interagir · lanterna · recarregar</dd><dt>P</dt><dd>modo foto</dd><dt>Esc · Start</dt><dd>pausar, salvar e opções</dd></dl></template>
 <section id="gallery" hidden role="dialog" aria-label="Galeria da câmera"><header><h2>Cartão de memória</h2><div><button id="g-out" aria-label="Diminuir zoom">−</button><span id="g-zoom">1.0×</span><button id="g-in" aria-label="Aumentar zoom">+</button><button id="g-cmp">Comparar</button><a id="g-dl" hidden>Baixar</a><button id="g-close">Fechar (Tab)</button></div></header><div id="g-stage"></div><aside id="g-info"></aside><nav id="g-strip" aria-label="Fotos"></nav></section>
 <section id="pad" hidden role="dialog" aria-label="Cadeado"><p>Quatro dígitos</p><div id="dials"></div><button id="p-ok">Abrir</button><button id="p-no">Voltar</button></section>
 <section id="end" hidden><h2></h2><p></p><button id="again"></button></section>

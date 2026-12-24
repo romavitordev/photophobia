@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node tools/playtest.mjs",
+    "test:cenas": "node tools/cenas.mjs",
+    "test:foto": "node tools/fototest.mjs a && node tools/fototest.mjs b",
     "test:menu": "node tools/menutest.mjs",
     "assets": "node tools/fetch-assets.mjs"
   },

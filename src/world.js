@@ -13,7 +13,7 @@ export const ROOMS = [
 ];
 
 export async function buildWorld(scene, renderer, code, onProgress) {
-  const W = { boxes: [], subjects: [], interact: [], doors: {}, H }, r = rng(42);
+  const W = { boxes: [], subjects: [], interact: [], doors: {}, slams: [], ammo: [], H }, r = rng(42);
   await P.loadFonts(); const mgr = new THREE.LoadingManager(); mgr.onProgress = (_, a, b) => onProgress?.(a / b);
   const texL = new THREE.TextureLoader(mgr), gl = new GLTFLoader(mgr).setMeshoptDecoder(MeshoptDecoder);
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -68,14 +68,16 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   mesh(mergeGeometries(skirt), M.wood);
   const pipe = new THREE.CylinderGeometry(.045, .045, 30, 10).rotateZ(Math.PI / 2); mesh(pipe, M.metal, 15, H - .42, -1.36); mesh(pipe, M.metal, 15, H - .55, -1.4);
 
-  // --- Portas
+  // --- Portas (as que levam a salas fechadas se abrem para o escuro quando algo passa por perto)
+  const VOID = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false });
   const doorLeaf = (w = .98, h = 2.12) => { const g = new THREE.Group(); const a = mesh(new THREE.BoxGeometry(w, h, .045), M.wood, w / 2, h / 2, 0, g); a.userData.leaf = 1; for (const s of [-1, 1]) { mesh(new THREE.BoxGeometry(w * .7, .7, .012), M.wood, w / 2, .5, s * .026, g); mesh(new THREE.SphereGeometry(.03, 14, 10), M.dark, w - .09, 1.02, s * .06, g); } mesh(new THREE.BoxGeometry(.3, .42, .052), M.dark, w / 2, 1.62, 0, g); return g; };
   const frame = (x, z) => { for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.09, 2.2, .24), M.wood, x + s * .54, 1.1, z); mesh(new THREE.BoxGeometry(1.17, .09, .24), M.wood, x, 2.19, z); };
-  const sala = doorLeaf(); sala.position.set(5.01, 0, 1.6); sala.rotation.y = -1.75; scene.add(sala); frame(5.5, 1.58);
+  const sala = doorLeaf(); sala.position.set(5.01, 0, 1.6); sala.rotation.y = -1.75; scene.add(sala); W.slams.push({ kind: 'porta', obj: sala, base: -1.75, open: -1.6, shut: -.12, pos: v3(5.4, 1.2, 1.9), t: 0, ph: 0 }); frame(5.5, 1.58);
   const dir = doorLeaf(); dir.position.set(16.71, 0, -1.58); scene.add(dir); frame(17.2, -1.58);
   W.doors.dir = { obj: dir, box: collide(16.7, 17.7, 0, 2.15, -1.64, -1.52), target: 0 };
   const lock = new THREE.Group(); mesh(new THREE.BoxGeometry(.075, .09, .03), M.metal, 0, 0, 0, lock); mesh(new THREE.TorusGeometry(.026, .006, 8, 20, Math.PI), M.dark, 0, .045, 0, lock); lock.position.set(.89, 1.16, .05); dir.add(lock); W.doors.lock = lock;
-  for (const [x, s] of [[11.5, -1], [24.5, -1], [21, 1], [27, 1]]) { const d = doorLeaf(); d.position.set(x - .49, 0, s * 1.475); scene.add(d); frame(x, s * 1.5); }
+  for (const [x, s] of [[11.5, -1], [24.5, -1], [21, 1], [27, 1]]) { const d = doorLeaf(); d.position.set(x - .49, 0, s * 1.475); scene.add(d); frame(x, s * 1.5);
+    const voidP = new THREE.Mesh(new THREE.PlaneGeometry(.99, 2.14), VOID); voidP.position.set(x, 1.07, s * 1.4985); voidP.rotation.y = s > 0 ? Math.PI : 0; scene.add(voidP); W.slams.push({ kind: 'porta', obj: d, base: 0, open: s * .95, shut: 0, pos: v3(x, 1.2, s * 1.4), t: 0, ph: 0 }); }
   const gate = new THREE.Group(); for (let i = 0; i <= 12; i++) mesh(new THREE.CylinderGeometry(.013, .013, 2.4, 8), M.metal, 0, 1.2, -.9 + i * .15, gate); for (const y of [.12, 1.1, 2.3]) mesh(new THREE.BoxGeometry(.04, .05, 1.8), M.metal, 0, y, 0, gate); gate.position.set(30.05, 0, 0); scene.add(gate);
   W.doors.gate = { obj: gate, box: collide(29.98, 30.12, 0, 2.4, -.9, .9, true) };
   for (const s of [-1, 1]) { const d = doorLeaf(.95, 2.3); d.position.set(.03, 0, s * .97); d.rotation.y = s * Math.PI / 2; scene.add(d); }
@@ -83,7 +85,7 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   sign('SALA 3', 5.5, 2.42, 1.49, Math.PI); sign('DIRETORIA', 17.2, 2.42, -1.49, 0); sign('BIBLIOTECA', 11.5, 2.42, -1.49, 0); sign('ENFERMARIA', 24.5, 2.42, -1.49, 0); sign('GINÁSIO', 27, 2.42, 1.49, Math.PI);
 
   // --- Armários
-  const lk = [], lkD = []; const lockers = (x0, n, s) => { for (let i = 0; i < n; i++) { const x = x0 + i * .4, z = s * 1.28; if (r() < .12) lkD.push(boxG(-.19, .19, .06, 1.84, -.01, .01).translate(.19, 0, 0).rotateY(-s * (.5 + r())).translate(x - .19, 0, z - s * .21)); else lk.push(boxG(x - .19, x + .19, .06, 1.84, z - s * .22 - .01, z - s * .22 + .01)); lk.push(boxG(x - .198, x + .198, 0, 1.9, z - .205, z + .205)); for (let k = 0; k < 4; k++) lkD.push(boxG(x - .1, x + .1, 1.55 + k * .05, 1.562 + k * .05, z - s * .236 - .004, z - s * .236 + .004)); } collide(x0 - .2, x0 + n * .4 - .2, 0, 1.9, Math.min(s * 1.05, s * 1.5), Math.max(s * 1.05, s * 1.5)); };
+  const lk = [], lkD = []; const lockers = (x0, n, s) => { for (let i = 0; i < n; i++) { const x = x0 + i * .4, z = s * 1.28; const ajar = r() < .12; if (ajar) { const a = s * (.35 + r() * .8), parts = [boxG(0, .38, .06, 1.84, -.01, .01)]; for (let k = 0; k < 4; k++) parts.push(boxG(.09, .29, 1.55 + k * .05, 1.562 + k * .05, -s * .016 - .004, -s * .016 + .004)); const d = mesh(mergeGeometries(parts), M.metal, x - .19, 0, z - s * .222); d.rotation.y = a; const vo = new THREE.Mesh(new THREE.PlaneGeometry(.36, 1.76), VOID); vo.position.set(x, .95, z - s * .2065); vo.rotation.y = s > 0 ? Math.PI : 0; scene.add(vo); W.slams.push({ kind: 'armario', obj: d, base: a, open: s * 1.5, shut: 0, pos: v3(x, 1.2, z - s * .3), t: 0, ph: 0 }); } else lk.push(boxG(x - .19, x + .19, .06, 1.84, z - s * .22 - .01, z - s * .22 + .01)); lk.push(boxG(x - .198, x + .198, 0, 1.9, z - .205, z + .205)); if (!ajar) for (let k = 0; k < 4; k++) lkD.push(boxG(x - .1, x + .1, 1.55 + k * .05, 1.562 + k * .05, z - s * .236 - .004, z - s * .236 + .004)); } collide(x0 - .2, x0 + n * .4 - .2, 0, 1.9, Math.min(s * 1.05, s * 1.5), Math.max(s * 1.05, s * 1.5)); };
   lockers(2.2, 17, -1); lockers(7.2, 24, 1); lockers(19, 9, -1);
   mesh(mergeGeometries(lk), M.metal); mesh(mergeGeometries(lkD), M.metal);
 
@@ -115,13 +117,27 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   }
   // Diretoria
   const desk = put('metal_office_desk', 19.4, 0, -4.7, 0); solid(desk); const top = .795;
-  solid(put('SchoolChair_01', 19.3, 0, -5.6, 0)); solid(put('drawer_cabinet', 21.3, 0, -6.45, 0)); solid(put('drawer_cabinet', 17, 0, -6.45, 0)); solid(put('wooden_bookshelf_worn', 21.65, 0, -3.6, -Math.PI / 2));
+  solid(put('SchoolChair_01', 19.3, 0, -5.6, 0)); const gav = put('drawer_cabinet', 21.3, 0, -6.45, 0); solid(gav); solid(put('drawer_cabinet', 17, 0, -6.45, 0)); solid(put('wooden_bookshelf_worn', 21.65, 0, -3.6, -Math.PI / 2));
   for (const [x, y, z, a] of [[16.45, 0, -4.6, .3], [16.5, 0, -4, -.2], [16.47, .34, -4.35, .5], [20.6, 0, -1.95, .1], [21.2, 0, -2.05, .7]]) { const b = put('cardboard_box_01', x, y, z, a); if (!y) solid(b); }
   put('binder_notebook', 18.75, top, -4.75, .4); put('binder_notebook', 18.72, top + .022, -4.72, -.2); put('vintage_telephone_wall_clock', 18.6, 1.4, -6.78, 0);
   W.pistol = new THREE.Group(); for (const n of ['Slide', 'Frame', 'Trigger']) { const q = lib.fp_pistola.getObjectByName(n).clone(); q.material = q.material.clone(); W.pistol.add(q); } W.pistol.position.set(20.05, top + .017, -4.62); W.pistol.rotation.set(0, 2.4, Math.PI / 2, 'YXZ'); scene.add(W.pistol);
   // Corredor
-  solid(put('metal_trash_can', 1.2, 0, 1.15, .4)); solid(put('korean_fire_extinguisher_01', 15.4, 0, -1.3, 0)); solid(put('wheelchair_01', 25.6, 0, .75, 2.3)); { const t = put('SchoolChair_01', 23.4, .3, .9, 0); t.rotation.set(-1.5, 0, 1); }
-  { const t = put('cardboard_box_01', 18.4, 0, 1.2, .3); solid(t); }
+  solid(put('metal_trash_can', 1.2, 0, 1.15, .4)); solid(put('korean_fire_extinguisher_01', 15.4, 0, -1.3, 0)); W.chair = put('wheelchair_01', 25.6, 0, .72, -2.0); solid(W.chair); { const t = put('SchoolChair_01', 23.4, .3, .9, 0); t.rotation.set(-1.5, 0, 1); }
+  const cx = put('cardboard_box_01', 18.4, 0, 1.2, .3); solid(cx);
+  // --- Caixas de munição: papelão sem marca, tampa aberta, cartuchos de 9 mm em pé
+  const topOf = (o) => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o).max.y; };
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb98a3e, metalness: .95, roughness: .34, envMapIntensity: 14 }), copper = new THREE.MeshStandardMaterial({ color: 0xa5623c, metalness: .9, roughness: .4, envMapIntensity: 14 }), card = new THREE.MeshStandardMaterial({ map: P.ammoBox(), roughness: .85 }), inner = new THREE.MeshStandardMaterial({ color: 0x6d614b, roughness: .95 });
+  const caseG = new THREE.LatheGeometry([[0, 0], [.0048, 0], [.0049, .001], [.0042, .0016], [.0042, .0024], [.0049, .003], [.0048, .019], [.0045, .019]].map(([a, b]) => new THREE.Vector2(a, b)), 14), slugG = new THREE.LatheGeometry([[.0045, .0185], [.0044, .022], [.0036, .0258], [.002, .0286], [0, .0295]].map(([a, b]) => new THREE.Vector2(a, b)), 14);
+  const ammo = (x, y, z, ry, where) => {
+    const g = new THREE.Group(), w = .13, d = .07, h = .034, cs = [], sl = []; const side = (W2, H2, X, Y, Z, ry2) => { const o = mesh(new THREE.PlaneGeometry(W2, H2), card, X, Y, Z, g); o.rotation.y = ry2; const u = o.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i), u.getY(i) * .28); };
+    side(w, h, 0, h / 2, d / 2, 0); side(w, h, 0, h / 2, -d / 2, Math.PI); side(d, h, w / 2, h / 2, 0, Math.PI / 2); side(d, h, -w / 2, h / 2, 0, -Math.PI / 2); mesh(new THREE.BoxGeometry(w - .003, .014, d - .003), inner, 0, .008, 0, g);
+    const lid = mesh(new THREE.BoxGeometry(w, .0014, d), [inner, inner, card, inner, inner, inner], 0, h + d * .42, -d / 2 - .028, g); lid.rotation.x = 1.15; { const u = lid.geometry.attributes.uv; for (let i = 8; i < 12; i++) u.setY(i, .3 + u.getY(i) * .7); }
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) { if (r() < .4) continue; const m = [(i - 4) * .0136, .0135, (j - 2) * .0128]; cs.push(caseG.clone().translate(...m)); sl.push(slugG.clone().translate(...m)); }
+    mesh(mergeGeometries(cs), brass, 0, 0, 0, g); mesh(mergeGeometries(sl), copper, 0, 0, 0, g); for (const [a, b, c] of [[.1, .03, 1.2], [.085, .062, 2.5]]) { const o = new THREE.Group(); mesh(caseG, brass, 0, 0, 0, o); mesh(slugG, copper, 0, 0, 0, o); o.rotation.set(0, c, Math.PI / 2, 'YXZ'); o.position.set(a, .0049, b); g.add(o); }
+    g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(1.25); scene.add(g); const n = W.ammo.length; W.ammo.push({ id: 'municao', n, pos: v3(x, y + .04, z), label: 'Pegar munição 9 mm', obj: g, where });
+  };
+  ammo(12.45, 0, 2.05, -.7, 'no canto da sala 3'); ammo(18.42, topOf(cx) + .002, 1.2, 2.9, 'na caixa de papelão em frente à diretoria'); ammo(21.25, topOf(gav) + .002, -6.38, .25, 'no gaveteiro da diretoria'); ammo(27.1, 0, -1.15, .5, 'no fim do corredor');
+  W.interact.push(...W.ammo);
 
   // --- Papéis
   const paper = (tex, w, h, x, y, z, rx, ry, rz) => { const o = mesh(new THREE.PlaneGeometry(w, h, 6, 8), new THREE.MeshStandardMaterial({ map: tex, color: 0xb0aca2, roughness: .92, side: THREE.DoubleSide }), x, y, z); const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(Math.sin(p.getX(i) * 9 + 1)) * .006); o.geometry.computeVertexNormals(); o.rotation.set(rx, ry, rz); return o; };
@@ -149,11 +165,12 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   const ex = mesh(new THREE.PlaneGeometry(.5, .17), new THREE.MeshStandardMaterial({ color: 0x220303, emissive: 0xff2412, emissiveMap: P.plate('SAÍDA'), emissiveIntensity: .8 }), 29.96, 2.62, 0); ex.rotation.y = -Math.PI / 2; const el = new THREE.PointLight(0xff2a14, .7, 6, 2); el.position.set(29.6, 2.5, 0); scene.add(el);
 
   // --- O que a câmera reconhece
-  const S = (id, x, y, z, size, max, title, note, n) => W.subjects.push({ id, pos: v3(x, y, z), size, max, title, note, normal: n });
+  const S = (id, x, y, z, size, max, title, note, n) => W.subjects.push({ id, pos: v3(x, y, z), size, max, title, note, normal: n, doc: ['aviso', 'documento'].includes(id) });
   S('aviso', 3, 1.55, 1.47, .3, 2.6, 'Aviso interno', 'O segredo do cadeado estava no quadro da sala 3. Alguém apagou.', v3(0, 0, -1));
   S('quadro', 4.05, 1.66, 5.7, 1.1, 7, 'Quadro da sala 3', 'A olho nu está apagado. O flash pega o que ficou no pó de giz.', v3(1, 0, 0));
   S('documento', 19.35, top, -4.5, .3, 2.2, 'Solicitação de encerramento', 'Minha assinatura. Tem algo escrito embaixo, pequeno demais para ler daqui.', v3(0, 1, 0));
   S('relogio', 12.98, 2.45, 4.6, .4, 7, 'Marca na parede da sala 3', 'Um círculo limpo na tinta. Alguma coisa ficou pendurada aqui por muito tempo.', v3(-1, 0, 0));
+  S('cadeira', 25.6, .75, .75, .6, 6, 'Cadeira de rodas', 'Vazia. Mas o assento está afundado, como se tivesse alguém.', null);
   W.interact.push({ id: 'aviso', pos: v3(3, 1.55, 1.45), label: 'Aviso colado na parede — fotografe para ler', passive: true }, { id: 'cadeado', pos: v3(17.6, 1.15, -1.45), label: 'Cadeado de segredo' }, { id: 'pistola', pos: v3(20.05, .85, -4.62), label: 'Pegar a pistola' }, { id: 'arquivo', pos: v3(19.72, .82, -4.42), label: 'Pegar a fotografia do arquivo' }, { id: 'documento', pos: v3(19.35, .82, -4.5), label: 'Documento — fotografe para ler', passive: true }, { id: 'portao', pos: v3(29.9, 1.1, 0), label: 'Portão' }, { id: 'entrada', pos: v3(.05, 1.1, 0), label: 'Porta de entrada' });
   W.M = M; W.moon = moon; return W;
 }

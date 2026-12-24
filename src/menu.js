@@ -13,10 +13,12 @@ export class Menu {
   async open(mode) { this.mode = mode; this.root.hidden = this.snow.hidden = false; this.root.dataset.mode = mode; await this.show('raiz'); }
   close() { this.root.hidden = this.snow.hidden = true; }
   get isOpen() { return !this.root.hidden; }
+  move(d) { const bs = [...this.nav.querySelectorAll('button:not(:disabled),input')], i = bs.indexOf(document.activeElement); bs[(i + d + bs.length) % bs.length]?.focus(); }
+  back() { if (this.view !== 'raiz') this.show('raiz'); else if (this.mode === 'pausa') this.on.continuar(); }
   key(e) {
-    const bs = [...this.nav.querySelectorAll('button:not(:disabled),input')], i = bs.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.code];
-    if (d) { if (document.activeElement?.type === 'radio') return; e.preventDefault(); bs[(i + d + bs.length) % bs.length]?.focus(); }
-    if (e.code === 'Escape') { e.stopPropagation(); if (this.view !== 'raiz') this.show('raiz'); else if (this.mode === 'pausa') this.on.continuar(); }
+    const d = { ArrowDown: 1, ArrowUp: -1 }[e.code];
+    if (d) { if (document.activeElement?.type === 'radio') return; e.preventDefault(); this.move(d); }
+    if (e.code === 'Escape') { e.stopPropagation(); this.back(); }
   }
   item(label, fn, { off, note } = {}) { const b = el('button', 'item', label); b.dataset.t = label; b.disabled = !!off; if (note) b.append(el('small', '', note)); b.onclick = () => { this.on.som('escolhe'); this.kick(.22); fn(); }; return b; }
   async show(view, arg) {
@@ -25,6 +27,7 @@ export class Menu {
     if (view === 'raiz') {
       const last = saves.slice().sort((a, b) => b.when - a.when)[0], motivo = pausa && this.on.podeSalvar();
       out = pausa ? [this.item('Voltar ao jogo', this.on.continuar), this.item('Salvar jogo', () => this.show('salvar'), { off: motivo, note: motivo })] : [last && this.item('Continuar', () => this.on.carregar(last.slot), { note: this.on.objetivos[last.step] }), this.item('Novo jogo', () => (saves.some((s) => s.slot === 'auto') ? this.show('confirma', { t: 'Começar de novo substitui o salvamento automático. Os espaços 1, 2 e 3 continuam.', sim: 'Começar de novo', fn: this.on.novo }) : this.on.novo()))];
+      if (pausa) out.push(this.item('Modo foto', this.on.foto));
       out.push(this.item('Carregar jogo', () => this.show('carregar'), { off: !saves.length }), this.item('Opções', () => this.show('opcoes')), this.item('Controles', () => this.show('controles')));
       if (pausa) out.push(this.item('Sair para a tela inicial', () => this.show('confirma', { t: 'O que você fez depois do último salvamento será perdido.', sim: 'Sair', fn: this.on.sair })));
     }

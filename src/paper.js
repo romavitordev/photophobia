@@ -81,3 +81,8 @@ export function cookie() { // facho de lanterna com anéis e imperfeições
   for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(0,0,0,${r() * .12})`; g.lineWidth = 1 + r() * 9; g.beginPath(); g.arc(256 + r() * 14, 256 + r() * 14, 20 + r() * 220, r() * 6, r() * 6 + 2); g.stroke(); }
   const t = new THREE.CanvasTexture(c); return t;
 }
+export function ammoBox() { // rótulo sem marca: tampa em cima, lateral na faixa de baixo
+  const [c, g] = mk(1024, 724), r = rng(77); g.fillStyle = '#7d2f22'; g.fillRect(0, 0, 1024, 724); g.fillStyle = '#c9bd9c'; g.fillRect(0, 70, 1024, 330); g.fillRect(0, 548, 1024, 128); g.fillStyle = '#1d1a16'; g.textAlign = 'center';
+  g.font = 'bold 190px "Arial Narrow",Arial,sans-serif'; g.fillText('9 mm', 512, 270); g.font = 'bold 54px "Arial Narrow",Arial,sans-serif'; g.fillText('50 CARTUCHOS', 512, 350); g.font = 'bold 92px "Arial Narrow",Arial,sans-serif'; g.fillText('9 mm  ·  50 CARTUCHOS', 512, 645);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = r() < .5 ? `rgba(30,20,12,${r() * .3})` : `rgba(210,195,160,${r() * .18})`; g.fillRect(r() * 1024, r() * 724, r() * 26, r() * 5); } return toTex(c);
+}

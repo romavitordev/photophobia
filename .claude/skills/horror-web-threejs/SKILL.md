@@ -17,3 +17,10 @@ description: Técnicas validadas no PHOTOPHOBIA para terror realista em three.js
 ## Verificar
 `npm test` joga até o fim. Olhe as imagens em `.shots/`: teste verde não garante que a cena esteja legível. Para aparência, `node tools/lookdev.mjs`.
 Quadros por segundo no Chromium sem GPU não dizem nada sobre o jogo real.
+
+## Aprendido no segundo bloco
+- **Luz presa ao jogador estoura papel de perto.** Meça a cena num alvo de 48×32 antes da foto e exponha pelo papel, não pela média. Na foto, apague a lanterna e use só o flash.
+- **Dois materiais com `onBeforeCompile` parecidos dividem o mesmo programa.** Defina `customProgramCacheKey` em cada variante.
+- **Susto a menos de 1 m:** a luz sai da câmera e não da mão, o corpo não projeta sombra em si mesmo e a arma desce para não tapar o rosto.
+- **Modo foto por acúmulo:** a média de muitos renders, cada um com um ponto da lente, da luz e do tempo, dá foco, sombra suave, rastro e antisserrilhado de uma vez. Reserve as luzes antes: criar luz na hora recompila todos os materiais.
+- **Trabalho de GPU é assíncrono.** Não limite amostras pelo tempo de CPU; siga o tempo entre quadros.

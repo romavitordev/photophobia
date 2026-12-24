@@ -9,7 +9,11 @@ Survival horror fotográfico em primeira pessoa, no navegador. Um ex-policial vo
 ## O que já dá para jogar
 - **Investigar:** fotos de verdade da cena, guardadas num cartão com zoom, leitura e comparação entre antiga e atual. Algumas coisas só aparecem na foto.
 - **Materializar e lutar:** a presença só existe no visor. A foto dá corpo a ela por alguns segundos, e só então a pistola funciona, com munição limitada.
+- **Sinais da presença:** portas e armários batem sozinhos quando ela está perto.
+- **Munição:** é pouca, e o resto está em caixas espalhadas pela escola.
+- **O zelador:** há uma cadeira de rodas vazia no fim do corredor. Fotografe de perto.
 - **Fugir:** nem tudo cai com tiros.
+- **Modo foto:** pela pausa ou com P. Jogo congelado, câmera livre, até três luzes (ring light, softbox, refletor, lâmpada) com cor e temperatura, foco com guia, abertura, obturador com rastro de movimento, dez filtros, temperatura, matiz, sete grades e oito proporções. A foto vai para os downloads e não conta na investigação.
 - **Tela inicial:** Continuar, Novo jogo, Carregar jogo, Opções e Controles, com chiado e falhas de fita. Dentro do jogo a visão é natural.
 - **Salvar:** automático a cada avanço e em três espaços, pela pausa (Esc). Não dá para salvar durante o confronto ou a perseguição. Tudo fica no próprio navegador, inclusive as fotos; limpar os dados do site apaga os salvamentos.
 
@@ -18,11 +22,13 @@ Survival horror fotográfico em primeira pessoa, no navegador. Um ex-policial vo
 | Controle | Ação |
 |---|---|
 | W A S D · Shift · Ctrl | andar · correr · agachar |
-| Botão direito · roda | levantar a câmera · zoom |
+| Q (ou C, ou botão do meio) · roda | levantar e guardar a câmera · zoom |
+| Botão direito | mirar com a arma |
 | Botão esquerdo | fotografar ou atirar |
 | Tab | galeria de fotos |
 | E · F · R | interagir · lanterna · recarregar |
-| Esc | pausar e salvar |
+| P | modo foto |
+| Esc (ou Start no controle) | pausa: salvar, opções, modo foto |
 
 ## Rodar no computador
 ```bash
@@ -35,15 +41,19 @@ npm run dev
 | `npm run build` | gera `dist/` |
 | `npm test` | joga do início ao fim num Chromium (requer Playwright); capturas em `.shots/` |
 | `npm run test:menu` | tela inicial, pausa, salvar e carregar |
+| `npm run test:cenas` | mira, munição, portas, foto de documento, zelador e Start |
+| `npm run test:foto` | modo foto |
 | `npm test -- --alta --ate=sala` | primeira metade em qualidade alta |
 | `node tools/lookdev.mjs` | retratos da presença e das mãos |
 | `tools/blender/` | mãos, pistola e DSLR modeladas do zero; passo a passo em `.claude/skills/maos-e-objetos-blender` |
+| `node tools/fetch-sounds.mjs` | baixa e corta de novo as gravações (requer ffmpeg) |
+| `tools/voz-zelador.sh` | gera de novo as falas do zelador (requer Piper e ffmpeg) |
 | `npm run assets` | baixa e otimiza de novo os materiais e modelos |
 
 ## Código
-`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/body.js` corpo da presença · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som sintetizado · `src/main.js` jogador, arma e roteiro
+`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/body.js` corpo da presença · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som posicional, gravações e reserva sintetizada · `src/zelador.js` o velho da cadeira · `src/modofoto.js` modo foto · `src/main.js` jogador, arma e roteiro
 
 Leia [docs/DECISOES.md](docs/DECISOES.md) antes de escrever qualquer texto de história e [docs/REFERENCIAS.md](docs/REFERENCIAS.md) para a pesquisa.
 
 ## Créditos
-Materiais e móveis: [Poly Haven](https://polyhaven.com) (CC0). Mãos, pistola, DSLR e presença: feitos para o projeto. Fontes: Caveat e Special Elite, via Fontsource. Motor: [three.js](https://threejs.org) (MIT).
+Materiais e móveis: [Poly Haven](https://polyhaven.com) (CC0). Mãos, pistola, DSLR e presença: feitos para o projeto. Sons: [BigSoundBank](https://bigsoundbank.com/licenses.html), de Joseph Sardin (CC0). Voz do zelador: [Piper](https://github.com/OHF-Voice/piper1-gpl), voz faber em português, envelhecida no ffmpeg. Fontes: Caveat e Special Elite, via Fontsource. Motor: [three.js](https://threejs.org) (MIT).

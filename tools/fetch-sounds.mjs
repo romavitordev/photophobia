@@ -1,0 +1,33 @@
+// Baixa gravações CC0 do BigSoundBank (Joseph Sardin) e corta os trechos usados no jogo. Requer ffmpeg.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
+const OUT = 'public/assets/sounds', TMP = path.join(os.tmpdir(), 'photophobia-sons'); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
+// nome: [id, início, duração, { loop, pico em dB, kbps, filtro }]
+const CUT = {
+  tiro: ['0438', .05, 1.3, { kbps: 128 }], engatilha: ['1984', .1, 1.5], seco: ['1992', .06, .25], carregador1: ['1988', .28, .5], carregador2: ['1989', .3, .4], carregador3: ['1991', .2, .65],
+  capsula1: ['1355', 0, .9], capsula2: ['1356', 0, .9], capsula3: ['1358', 0, 1.2],
+  disparo1: ['2394', 0, .4], disparo2: ['2395', .02, .4], foco: ['0688', .2, .6],
+  porta1: ['1339', 0, .8], porta2: ['1501', .14, .75], porta3: ['2432', 1.03, .95], porta4: ['0545', 6.45, .8],
+  armario1: ['0773', .92, .7], armario2: ['0773', 5.82, .7], armario3: ['0792', 2.8, .8], armario4: ['0796', 10.4, .7],
+  range1: ['3205', 0, 3], range2: ['3206', 0, 4], range3: ['0306', 0, 6], metal1: ['2358', 1.5, 2.6], metal2: ['0683', 9.4, 3.4],
+  passo1: ['0514', .38, .32], passo2: ['0514', 1.1, .32], passo3: ['0514', 2.48, .34], passo4: ['0514', 6.77, .32], passo5: ['0514', 7.5, .32], passo6: ['0514', 8.96, .34],
+  gota1: ['1384', .12, 1.1], gota2: ['1384', 4.42, 1.1], gota3: ['1386', 3, 1.2], cadeado1: ['0037', .12, .9], cadeado2: ['0378', 11.4, .6], coracao: ['0243', 0, .9], lampada: ['2144', 0, .7],
+  sussurro1: ['3255', 0, 14, { loop: 1.5, kbps: 64, pre: 'highpass=f=250,dynaudnorm=f=200:g=9:m=30' }], sussurro2: ['3256', 0, 12, { loop: 1.5, kbps: 64, pre: 'highpass=f=250,dynaudnorm=f=200:g=9:m=30' }], folego: ['1103', 0, 23, { loop: .6, kbps: 64 }],
+  vento: ['1714', 10, 26, { loop: 3, kbps: 64 }], tensao: ['3551', 2, 26, { loop: 4, kbps: 80 }], neon: ['2118', 1, 6, { loop: 1, kbps: 64 }], fita: ['2693', 6, 12, { loop: 1, kbps: 64 }],
+  tosse: ['2181', 0, .9], gemido: ['2110', 0, 3.9],
+};
+const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
+for (const id of new Set(Object.values(CUT).map((c) => c[0]))) { const f = `${TMP}/${id}.ogg`; if (!fs.existsSync(f)) { const r = await fetch(`https://bigsoundbank.com/UPLOAD/ogg/${id}.ogg`); if (!r.ok) throw new Error(`${id}: ${r.status}`); fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); } }
+let total = 0; for (const [n, [id, at, dur, o = {}]] of Object.entries(CUT)) {
+  const w = `${TMP}/${n}.wav`, x = o.loop; // laço: a cauda se funde com o começo
+  if (x) { const base = ['-ac', '1', '-ar', '44100'], pre = o.pre ? ['-af', o.pre] : [], q = `${TMP}/${n}`; ff('-ss', String(at), '-t', String(dur), '-i', `${TMP}/${id}.ogg`, ...base, ...pre, `${q}-0.wav`); ff('-ss', String(x), '-i', `${q}-0.wav`, ...base, `${q}-1.wav`); ff('-t', String(x + .05), '-i', `${q}-0.wav`, ...base, `${q}-2.wav`); ff('-i', `${q}-1.wav`, '-i', `${q}-2.wav`, '-filter_complex', `acrossfade=d=${x}:c1=qsin:c2=qsin`, ...base, w); }
+  else ff('-ss', String(at), '-t', String(dur), '-i', `${TMP}/${id}.ogg`, '-ac', '1', '-ar', '44100', '-af', `afade=t=in:d=0.003,afade=t=out:st=${Math.max(0, dur - Math.min(.15, dur * .3))}:d=${Math.min(.15, dur * .3)}`, w);
+  const log = execFileSync('sh', ['-c', `ffmpeg -hide_banner -i ${w} -af volumedetect -f null - 2>&1`]).toString(), pk = +log.match(/max_volume: (-?[\d.]+)/)[1];
+  ff('-i', w, '-af', `volume=${-1.5 - pk}dB`, '-b:a', `${o.kbps || 96}k`, `${OUT}/${n}.mp3`); total += fs.statSync(`${OUT}/${n}.mp3`).size;
+}
+// Gritos: camadas em rotações diferentes, somadas e saturadas.
+const MIX = { grito1: [['2111', .8], ['3591', .62], ['2112', .7]], grito2: [['2112', .85], ['2109', .75], ['3591', .55]], grito_velho: [['2112', 1], ['3591', .74], ['2361', .5], ['2111', 1.12]] };
+for (const [n, l] of Object.entries(MIX)) {
+  for (const [id] of l) { const f = `${TMP}/${id}.ogg`; if (!fs.existsSync(f)) fs.writeFileSync(f, Buffer.from(await (await fetch(`https://bigsoundbank.com/UPLOAD/ogg/${id}.ogg`)).arrayBuffer())); }
+  ff(...l.flatMap(([id]) => ['-i', `${TMP}/${id}.ogg`]), '-filter_complex', l.map(([, r], i) => `[${i}:a]aformat=channel_layouts=mono:sample_rates=44100,silenceremove=start_periods=1:start_threshold=-35dB,asetrate=${Math.round(44100 * r)},aresample=44100,dynaudnorm=f=150:g=5[a${i}];`).join('') + l.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${l.length}:normalize=0,volume=5dB,asoftclip=type=tanh,atrim=0:2.6,afade=t=out:st=1.9:d=0.7,alimiter=limit=0.85`, '-b:a', '112k', `${OUT}/${n}.mp3`); total += fs.statSync(`${OUT}/${n}.mp3`).size;
+}
+console.log(Object.keys(CUT).length, 'sons,', (total / 1e6).toFixed(2), 'MB');
