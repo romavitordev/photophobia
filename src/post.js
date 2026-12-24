@@ -37,7 +37,7 @@ export class Post {
           u.x+=burst*step(.5,hash(vec2(bk,q)))*(hash(vec2(bk,q+7.))-.5)*.34; u.y=fract(u.y+burst*step(.6,hash(vec2(q,3.)))*.17); d=u-.5; }
         float ca=noise*.002+hurt*.003+sig*.006+burst*.03;vec3 c=vec3(texture2D(tDiffuse,u+d*ca).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*ca).b);
         c=grade(c,ex*(1.+evf*.35+sig*.9));float l=dot(c,vec3(.33));float n=hash(gl_FragCoord.xy+fract(t)*917.)-.5;c+=n*mix(.016,.006,l)*(1.+evf*1.6+noise*4.);
-        c*=1.-smoothstep(.3,1.1,r)*(.42+hurt*.45);c=mix(c,vec3(l*.7+.12*r,l*.12,l*.1),hurt*smoothstep(.02,.6,r));
+        c*=1.-smoothstep(.12,1.05,r)*(.62+hurt*.3);c=mix(c,vec3(l*.7+.12*r,l*.12,l*.1),hurt*smoothstep(.02,.6,r));
         if(sig>0.){float m=dot(c,vec3(.4,.45,.15));c=mix(c,vec3(.70,.86,.70)*pow(m,.85)*1.15,sig*.82);float s=hash(floor(gl_FragCoord.xy/2.)+floor(t*24.)*17.);
           c=mix(c,vec3(s*.62),sig*.10+tr*.42+burst*.24);c*=1.-sig*.2*(.5+.5*sin(vUv.y*1400.));}
         c=mix(c,vec3(.95,.97,1.),white);c*=1.-black;gl_FragColor=vec4(c,1.);}` });

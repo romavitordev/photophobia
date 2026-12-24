@@ -20,7 +20,7 @@ export class Glutao {
   hitTest(o, d, far) {
     if (!this.physical) return null; let best = null; for (const [n, r, head] of [['head', .17, 1], ['chest', .36], ['spine', .44], ['hips', .36], ['kneeL', .17], ['kneeR', .17]]) { const c = this.b.bone(n, v3()); if (head) c.y += .1; c.sub(o); const k = c.dot(d); if (k < 0 || k > far) continue; const q = c.lengthSq() - k * k; if (q < r * r && (!best || k < best.k || head)) best = { k, head: !!head }; } return best;
   }
-  damage(h) { this.hp -= h.head ? FOME.head : FOME.body; this.flinch = h.head ? .7 : .28; this.snd.hit(); if (this.state === 'sentado') this.levantar(); if (this.hp > 0) return false; this.state = 'morto'; this.t = 0; this.atk = 0; this.snd.roar(this.focus(), .62); return true; }
+  damage(h) { this.hp -= h.head ? FOME.head : FOME.body; this.flinch = h.head ? .7 : .28; this.snd.hit(this.focus()); if (this.state === 'sentado') this.levantar(); if (this.hp > 0) return false; this.state = 'morto'; this.t = 0; this.atk = 0; this.snd.roar(this.focus(), .62); return true; }
   levantar() { this.state = 'levanta'; this.t = 0; this.snd.roar(this.focus(), .9); this.snd.slam(LUGAR, 'porta'); }
   // Contorna a mesa pelo lado mais curto; fora da sala, passa pela porta.
   rumo(p) {
@@ -48,7 +48,7 @@ export class Glutao {
       const g = this.rumo(P.pos).clone().sub(this.pos).setY(0); this.burst = (this.burst ?? 0) - dt; if (this.burst < -2.2) { this.burst = 2.2; this.snd.roar(this.focus(), .45); }
       if (this.atk <= 0 && this.flinch <= 0 && dist > FOME.reach * .75) { sp = (this.burst > 0 ? FOME.run : FOME.walk) * (this.hp < 45 ? 1.12 : 1); this.pos.addScaledVector(g.normalize(), sp * dt); pushOut(this.W.boxes.filter((b) => !b.low), this.pos, .4); if (this.W.ref.empurra(this.pos)) this.snd.slam(this.pos.clone().setY(.4), 'armario'); } const dy = Math.atan2(sp ? g.x : to.x, sp ? g.z : to.z) - this.yaw; this.yaw += Math.atan2(sin(dy), cos(dy)) * min(1, dt * 5);
       if (this.atk > 0) { const p = this.atk; this.atk -= dt; if (p > .42 && this.atk <= .42 && dist < FOME.reach + .25) on.hurt(FOME.damage); } else if (dist < FOME.reach && this.flinch <= 0) { this.atk = 1.05; this.snd.roar(this.focus(), .35); }
-    } else if (this.state === 'morto') { if (this.t > 1.25 && !this.thud) { this.thud = 1; this.snd.thud(); P.shake = max(P.shake, .5); } this.up = max(this.up, .999); if (this.t > 2 && this.t < 2.2) this.thud = 1; }
+    } else if (this.state === 'morto') { if (this.t > 1.25 && !this.thud) { this.thud = 1; this.snd.thud(this.pos.clone().setY(.2)); P.shake = max(P.shake, .5); } this.up = max(this.up, .999); if (this.t > 2 && this.t < 2.2) this.thud = 1; }
     this.speed = damp(this.speed, sp, 7, dt); const pw = this.walkT; this.walkT += this.speed * dt * 2.7; if (Math.floor(pw / PI) !== Math.floor(this.walkT / PI) && this.speed > .5) { this.snd.barefoot(this.pos); if (dist < 4) P.shake = max(P.shake, .1); } if (!(this.state === 'morto' && this.t > 2.2)) this.pose(dt);
   }
 }

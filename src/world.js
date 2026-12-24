@@ -168,7 +168,7 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   for (const [x, z, a, t] of [[14.3, .75, .4, .25], [14.7, .45, 1.2, .02], [22.2, .9, .2, .3], [7.9, 6.9, .7, .02]]) { const o = mesh(boxG(-.3, .3, 0, .018, -.3, .3), M.ceil, x, .01, z); o.rotation.set(t, a, 0); }
   // --- Luz: quase nada. O jogador traz a sua.
   scene.background = new THREE.Color(0x010203); scene.fog = new THREE.FogExp2(0x030507, .075);
-  scene.add(new THREE.HemisphereLight(0x5c7488, 0x1a1510, .022));
+  scene.add(new THREE.HemisphereLight(0x5c7488, 0x1a1510, .015));
   const moon = new THREE.SpotLight(0x8fb2d9, 210, 30, .5, .5, 2); moon.position.set(10.5, 8.5, 17); moon.target.position.set(7.8, 0, 4.4); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.camera.near = 5; moon.shadow.bias = -.0006; moon.shadow.normalBias = .02; moon.shadow.autoUpdate = false; moon.shadow.needsUpdate = true; scene.add(moon, moon.target);
   W.lamps = []; for (const [x, on] of [[2.4, 0], [8, 1], [14, 0], [20.5, 0], [26.2, 0]]) {
     const f = new THREE.Group(); mesh(new THREE.BoxGeometry(1.25, .06, .2), M.white, 0, 0, 0, f); const tm = new THREE.MeshStandardMaterial({ color: 0x55575a, emissive: 0xcfe4d8, emissiveIntensity: 0, roughness: .4 }); for (const z of [-.05, .05]) mesh(new THREE.CylinderGeometry(.014, .014, 1.18, 10).rotateZ(Math.PI / 2), tm, 0, -.05, z, f).castShadow = false; f.position.set(x, H - .36, 0); if (x === 20.5) f.rotation.z = -.16; scene.add(f);

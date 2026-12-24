@@ -19,6 +19,11 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 - O "CORRA" leva à porta por onde ele entrou, que está trancada. Ali é preciso enfrentar a perseguidora, e ela morre a tiros. Depois ele acha a chave do zelador e abre o portão de ferro. Do outro lado há um corredor escuro, com luzes piscando, cortinas empurradas pelo vento e trovões lá fora, que leva ao refeitório.
 - No refeitório há uma mesa grande com um banquete à luz de velas. Na foto vista na galeria, a comida é podridão, vermes e corpos, e um homem enorme, sem camisa, cinzento e sujo come dos pratos. Ao fechar a galeria ele passa a ser visível, levanta e ataca. Ele sempre esteve ali.
 - O jogo funciona com teclado e mouse, controle e tela de toque. Ele troca sozinho conforme o que o jogador usa, e as dicas na tela acompanham.
+- Os trovões se ouvem desde o começo, mais baixos e abafados longe das janelas da ala.
+- O som vem de onde está: atrás de parede chega pela porta e abafado, e cada sala tem o seu eco. No controle, a câmera fica no direcional para cima.
+- Nenhum som é sintetizado: tudo é gravação (CC0). O 3D é o HRTF do navegador, com caminho pelas portas e eco por sala; o Resonance Audio foi medido e perde na separação entre os ouvidos.
+- O cadeado não treme nem vibra: quem chega sem a senha só a descobre pelo clique mais alto.
+- Bordas da visão escurecidas de leve; a lanterna falha sozinha de vez em quando e as lâmpadas morrem perto de uma presença.
 - A senha da diretoria é girada em um cadeado antigo de quatro discos, não digitada. Cada número faz um tique leve, e o número certo de cada disco um tique levemente mais alto. O cadeado abre sozinho quando os quatro se alinham.
 - O jogo roda em tela cheia por padrão; Esc fecha o que estiver aberto antes de pausar.
 - Munição é encontrada em caixas de munição.

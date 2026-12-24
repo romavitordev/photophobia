@@ -52,6 +52,7 @@ npm run dev
 | `npm run test:cenas` | mira, munição, portas, foto de documento, zelador e Start |
 | `npm run test:foto` | modo foto |
 | `npm run test:refeitorio` | chave, portão, tempestade, escrita na parede, banquete e glutão |
+| `npm run test:som` | áudio 3D medido: lados, distância, paredes, portas, eco e trovão |
 | `npm run test:toque` | celular simulado (toque) e controle simulado |
 | `npm run test:tela` | tela cheia, captura do mouse e Esc |
 | `npm test -- --alta --ate=sala` | primeira metade em qualidade alta |
@@ -62,7 +63,7 @@ npm run dev
 | `npm run assets` | baixa e otimiza de novo os materiais e modelos |
 
 ## Código
-`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/entrada.js` toque e controle · `src/tempestade.js` janelas, cortinas e relâmpagos · `src/sangue.js` escrita na parede · `src/refeitorio.js` banquete · `src/glutao.js` o glutão · `src/body.js` corpos · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som posicional, gravações e reserva sintetizada · `src/zelador.js` o velho da cadeira · `src/modofoto.js` modo foto · `src/cadeado.js` cadeado de discos · `src/main.js` jogador, arma e roteiro
+`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/espaco.js` áudio 3D · `src/entrada.js` toque e controle · `src/tempestade.js` janelas, cortinas e relâmpagos · `src/sangue.js` escrita na parede · `src/refeitorio.js` banquete · `src/glutao.js` o glutão · `src/body.js` corpos · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som posicional, gravações e reserva sintetizada · `src/zelador.js` o velho da cadeira · `src/modofoto.js` modo foto · `src/cadeado.js` cadeado de discos · `src/main.js` jogador, arma e roteiro
 
 Leia [docs/DECISOES.md](docs/DECISOES.md) antes de escrever qualquer texto de história e [docs/REFERENCIAS.md](docs/REFERENCIAS.md) para a pesquisa.
 
