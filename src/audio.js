@@ -14,7 +14,7 @@ export class Sound {
     s.start(c.currentTime + at); s.onended = () => { g.disconnect(); p?.disconnect(); f && setTimeout(f.fim, 300); }; return { s, g, f, dur: buf.duration / rate };
   }
   start() {
-    if (this.c) return; const c = this.c = new AudioContext(); this.out = c.createDynamicsCompressor(); this.master = c.createGain(); this.master.gain.value = .85; this.fundo = c.createGain(); this.out.connect(this.fundo).connect(this.master).connect(c.destination);
+    if (this.c) return; const c = this.c = new AudioContext(); this.out = c.createDynamicsCompressor(); this.master = c.createGain(); this.master.gain.value = .85; this.fundo = c.createGain(); this.out.connect(this.fundo).connect(this.master); this.sep = c.createChannelSplitter(2); this.jun = c.createChannelMerger(2); this.master.channelCount = 2; this.master.channelCountMode = 'explicit'; this.master.connect(this.sep); this.jun.connect(c.destination); this.lados(this.inv);
     this.out.threshold.value = -16; this.out.ratio.value = 6; this.out.attack.value = .004; this.out.release.value = .22; this.esp = new Espaco(c, this.out); this.esp.mundo = this.mundo; this.rev = this.esp.eco;
     // ambiente: vento abafado, o prédio zumbindo grave e a lâmpada do corredor
     this.play('vento', { loop: true, vol: .16, low: 900 }); this.play('zumbido', { loop: true, vol: .13, rate: .42, low: 260 }); this.play('drone', { loop: true, vol: .05, rate: .4, low: 420 }); this.air = this.play('folego', { loop: true, vol: 0 }); this.play('neon', { loop: true, vol: .1, pos: { x: 8, y: 2.8, z: 0 }, ref: 1, wet: .3 });
@@ -26,6 +26,10 @@ export class Sound {
     this.play('folego', { loop: true, vol: .7, rate: .5, to: this.ent }); // alguém respira devagar demais
     this.ten = c.createGain(); this.ten.gain.value = 0; this.ten.connect(this.rev); this.ten.connect(this.out); this.play('tensao', { loop: true, vol: .5, rate: .8, to: this.ten });
   }
+  // Troca os canais na saída, para fone, cabo ou aparelho que os entrega invertidos.
+  lados(inv) { this.inv = !!inv; if (!this.sep) return; this.sep.disconnect(); this.sep.connect(this.jun, 0, this.inv ? 1 : 0); this.sep.connect(this.jun, 1, this.inv ? 0 : 1); }
+  // Três passos de um lado do jogador (-1 esquerda, 1 direita), pelo mesmo caminho dos outros sons 3D.
+  lado(k) { if (!this.c) return; const o = this.esp.ouvido, f = this.esp.frente; for (let i = 0; i < 3; i++) this.play(`passo${i + 1}`, { pos: { x: o.x - f.z * k * 1.3, y: o.y, z: o.z + f.x * k * 1.3 }, solto: true, vol: 1.6, at: i * .28 }); }
   volume(v) { this.master?.gain.setTargetAtTime(v, this.c.currentTime, .05); }
   // Peso no peito: a queda de um corpo em rotação bem baixa, só os graves.
   grave(vol, rate = .5, pos) { this.play('queda2', { vol: vol * 1.5, rate, low: 160, pos, ref: 3.5 }); }
@@ -70,9 +74,9 @@ export class Sound {
   // Passos de quem persegue: dá para saber de que lado e a que distância ela vem sem olhar para trás.
   chase(pos, run) { this.play(`passo${1 + Math.floor(Math.random() * 6)}`, { pos, ref: 2.8, vol: run ? 1.3 : .7, rate: .74 + Math.random() * .14, wet: .7 }); this.grave(run ? .5 : .25, .95, pos); }
   smear(pos) { this.play(any('lama1', 'lama2', 'lama3'), { pos, ref: 2.6, vol: .75, rate: 1.25 + Math.random() * .5, wet: .8 }); }
-  // O trovão vem sempre do mesmo lado do prédio, e chega mais baixo e mais surdo em quem está longe das janelas. k: quanto dele entra (0 a 1).
-  thunder(f, k = 1) { const n = f > .85 ? 'trovao1' : any('trovao2', 'trovao3', 'trovao4'), r = .9 + Math.random() * .15, v = (.5 + f * .9) * (.35 + .65 * k), low = 500 + 9000 * k ** 2, pos = { x: 34 + (Math.random() - .5) * 40, y: 14, z: -38 };
-    this.play(n, { vol: v * .6, rate: r, wet: .5, low }); this.play(n, { vol: v * 1.1, rate: r, at: .02, pos, ref: 40, roll: .8, low, solto: true }); if (f > .85) this.grave(.6 * (.4 + .6 * k), .4); }
+  // O trovão vem do lado em que o relâmpago aparece, e chega mais baixo e mais surdo em quem está longe das janelas. k: quanto dele entra (0 a 1).
+  thunder(f, k = 1, atras) { const n = f > .85 ? 'trovao1' : any('trovao2', 'trovao3', 'trovao4'), r = .9 + Math.random() * .15, v = (.5 + f * .9) * (.35 + .65 * k), low = 500 + 9000 * k ** 2, pos = atras ? { x: 8 + (Math.random() - .5) * 24, y: 14, z: 46 } : { x: 34 + (Math.random() - .5) * 40, y: 14, z: -38 }; // na sala 3 as janelas dão para os fundos
+    this.play(n, { vol: v * .3, rate: r, wet: .5, low, at: .03 }); this.play(n, { vol: v * 1.4, rate: r, pos, ref: 40, roll: .8, low, solto: true }); if (f > .85) this.grave(.6 * (.4 + .6 * k), .4); }
   crack() { this.hush(); this.play('estouro', { vol: 2.8, wet: .6 }); this.play('estouro', { vol: 1.6, rate: .55 }); this.grave(1.3, .35); }
   gust(pos, k) { this.play(any('rajada1', 'rajada2'), { pos, ref: 2.6, vol: 1.3 * k, rate: .9 + Math.random() * .25, wet: .4 }); }
   flies(on) { if (!this.c) return; if (on && !this.mosca) this.mosca = this.play('moscas', { loop: true, vol: 0, pos: { x: 41, y: 1.2, z: 5.7 }, ref: 1.6, wet: .3 }); if (this.mosca && this.moscaOn !== on) { this.moscaOn = on; this.mosca.g.gain.setTargetAtTime(on ? .55 : 0, this.c.currentTime, .8); } }

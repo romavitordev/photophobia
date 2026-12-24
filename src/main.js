@@ -51,7 +51,7 @@ async function init() {
   await photo.archive(); W.ref.escrito(1); cam.layers.enable(LAYER.PHOTO); await renderer.compileAsync(scene, cam); cam.layers.disable(LAYER.PHOTO); W.ref.escrito(0); W.ref.all.visible = false; W.temp.all.visible = false;
   const b = $('#boot-ok'), slot = pending(); b.disabled = false; b.textContent = 'Continuar'; b.focus(); setQuality(); requestAnimationFrame(loop);
   snd.mundo = { boxes: W.boxes, salas: ROOMS, aberta: (id) => (id === 'diretoria' ? W.doors.dir.box.off : id === 'refeitorio' ? W.ref.aberto : true) };
-  b.onclick = async () => { OPT.soft = $('#soft').checked; applyOptions(); goFull(); snd.start(); snd.volume(OPT.vol); $('#boot').hidden = true; if (slot && await load(slot)) return; title(); };
+  b.onclick = async () => { OPT.soft = $('#soft').checked; applyOptions(); goFull(); snd.lados(OPT.invL); snd.start(); snd.volume(OPT.vol); $('#boot').hidden = true; if (slot && await load(slot)) return; title(); };
 }
 // Corpos do banquete: adultos sem identidade. Nenhum representa uma vítima do atentado.
 function corpses(body) {
@@ -81,12 +81,14 @@ function showOnLcd(url) { new THREE.TextureLoader().load(url, (t) => { t.colorSp
 
 // --- Tela inicial, pausa, opções e salvamento
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento */ } } };
-const OPT = { q: matchMedia('(pointer: coarse)').matches ? 'leve' : 'alta', vol: .85, sens: 1, sensC: 1, invC: false, vib: true, full: true, soft: matchMedia('(prefers-reduced-motion: reduce)').matches, ...JSON.parse(store.get('photophobia') || '{}') }; $('#soft').checked = OPT.soft;
+const OPT = { q: matchMedia('(pointer: coarse)').matches ? 'leve' : 'alta', vol: .85, sens: 1, sensC: 1, invC: false, invL: false, vib: true, full: true, soft: matchMedia('(prefers-reduced-motion: reduce)').matches, ...JSON.parse(store.get('photophobia') || '{}') }; $('#soft').checked = OPT.soft;
 function applyOptions() { G.soft = menu.soft = OPT.soft; store.set('photophobia', JSON.stringify(OPT)); }
 function bindOptions(n) {
   const q = n.querySelectorAll('[name=q]'), s = n.querySelector('[name=soft]'), v = n.querySelector('[name=vol]'); q.forEach((i) => { i.checked = i.value === OPT.q; i.onchange = () => { OPT.q = i.value; applyOptions(); setQuality(); }; });
   const f = n.querySelector('[name=full]'); f.checked = OPT.full; f.onchange = () => { OPT.full = f.checked; applyOptions(); if (OPT.full) goFull(); else document.exitFullscreen?.().catch(() => {}); };
   const se = n.querySelector('[name=sens]'), vi = n.querySelector('[name=vib]'); se.value = OPT.sens; se.oninput = () => { OPT.sens = +se.value; applyOptions(); }; const sc = n.querySelector('[name=sensC]'), iv = n.querySelector('[name=invC]'); sc.value = OPT.sensC; sc.oninput = () => { OPT.sensC = +sc.value; applyOptions(); }; iv.checked = OPT.invC; iv.onchange = () => { OPT.invC = iv.checked; applyOptions(); }; vi.checked = OPT.vib; vi.onchange = () => { OPT.vib = vi.checked; applyOptions(); inp.vibra(.7); }; if (!document.documentElement.requestFullscreen) { f.closest('label').hidden = true; n.querySelector('.ios').hidden = false; }
+  const il = n.querySelector('[name=invL]'), tl = n.querySelector('.lados'); il.checked = OPT.invL; il.onchange = () => { OPT.invL = il.checked; snd.lados(OPT.invL); applyOptions(); };
+  tl.onclick = () => { clearTimeout(tl.t); snd.lado(-1); tl.textContent = 'Agora: ESQUERDA'; tl.t = setTimeout(() => { snd.lado(1); tl.textContent = 'Agora: DIREITA'; tl.t = setTimeout(() => (tl.textContent = 'Testar os lados do som'), 1300); }, 1500); };
   s.checked = OPT.soft; s.onchange = () => { OPT.soft = s.checked; applyOptions(); }; v.value = OPT.vol; v.oninput = () => { OPT.vol = +v.value; snd.volume(OPT.vol); applyOptions(); };
 }
 const menu = new Menu({
@@ -283,7 +285,7 @@ function story(dt) {
 const PAREDE = v3(38.66, 1.55, 1.48);
 // Quanto da tempestade se ouve de onde o jogador está: inteira na ala das janelas, mais baixa no resto da escola.
 const trovoada = () => (P.pos.x > 29.6 ? (P.pos.z > 1.6 ? .6 : 1) : P.pos.z > 1.6 ? .55 : P.pos.z < -1.6 ? .3 : .38 + .3 * clamp((P.pos.x - 20) / 10, 0, 1));
-const VENTO = { trovao: (f) => { snd.thunder(f, trovoada()); if (P.pos.x > 29) P.shake = Math.max(P.shake, f > .85 ? .16 : .05); }, rajada: (p, i) => { snd.gust(p, i >= 0 ? 1 : .5); if (i >= 0 && !G.seen.vento) { G.seen.vento = 1; W.temp.raio(1); } } };
+const VENTO = { trovao: (f) => { snd.thunder(f, trovoada(), P.pos.z > 1.6 && P.pos.x < 20); if (P.pos.x > 29) P.shake = Math.max(P.shake, f > .85 ? .16 : .05); }, rajada: (p, i) => { snd.gust(p, i >= 0 ? 1 : .5); if (i >= 0 && !G.seen.vento) { G.seen.vento = 1; W.temp.raio(1); } } };
 // Susto: depois de alguns segundos só de chuva, o raio cai no instante em que se encara a mensagem de frente. Uma vez só.
 function susto() {
   if (G.seen.susto || !(G.wr > .62 || G.seen.escrito) || P.pos.z > 1.4) return; W.temp.calma(4); const d = cam.getWorldDirection(v3()), k = (PAREDE.z - cam.position.z) / d.z, x = cam.position.x + d.x * k; if (d.z < .8 || photo.k > .3 || Math.abs(x - PAREDE.x) > 1.5) { G.face = 0; return; } if ((G.face = (G.face ?? 0) + 1) < 8) return;

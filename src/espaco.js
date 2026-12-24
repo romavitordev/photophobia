@@ -6,17 +6,19 @@ const ABERTO = 20000, ouvidos = 1 / 12; // o caminho até cada som é refeito 12
 // Eco de uma sala: primeiras reflexões nas paredes e cauda que perde agudos com o tempo.
 function impulso(c, [lx, ly, lz], t60, brilho) {
   const sr = c.sampleRate, n = Math.floor(sr * t60 * 1.15), ir = c.createBuffer(2, n, sr);
+  // As primeiras reflexões chegam juntas aos dois ouvidos: se um lado saísse na frente, todo som pareceria vir dele
+  const refl = [[lz, .8], [ly, .6], [lz * 2, .5], [lx, .55], [ly * 2, .35], [Math.hypot(lx, lz), .4], [lx * 2, .3]].map(([d, g]) => [Math.floor(sr * d * (.96 + Math.random() * .08) / 343), g * (Math.random() < .5 ? -1 : 1)]);
   for (let k = 0; k < 2; k++) {
     const q = ir.getChannelData(k); let y = 0; const pre = Math.floor(sr * Math.min(lx, lz) / 343);
     for (let i = pre; i < n; i++) { const t = i / sr, a = clamp(brilho * Math.exp(-t * 2.6 / t60), .02, 1); y += a * (Math.random() * 2 - 1 - y); q[i] = y * Math.exp(-6.9 * t / t60) / Math.sqrt(a) * .5; }
-    for (const [d, g] of [[lz, .8], [ly, .6], [lz * 2, .5], [lx, .55], [ly * 2, .35], [Math.hypot(lx, lz), .4], [lx * 2, .3]]) { const i = Math.floor(sr * (d * (.96 + Math.random() * .08) + k * .11) / 343); if (i < n) q[i] += g * (Math.random() < .5 ? -1 : 1); }
+    for (const [i, g] of refl) if (i < n) q[i] += g;
   } return ir;
 }
 const SALAS = { corredor: [[30, 3.2, 3], 2.1, .5, .34], sala3: [[9, 3.2, 7], 1.05, .42, .3], diretoria: [[6, 3.2, 5.3], .55, .3, .24], ala: [[14, 3.2, 3], 1.7, .62, .34], refeitorio: [[12, 3.2, 8], 2.5, .72, .4] };
 
 export class Espaco {
   constructor(c, saida) {
-    this.c = c; this.saida = saida; this.vivos = new Set(); this.ouvido = v3(1.6, 1.6, 0); this.t = 0; this.mundo = null; this.eco = c.createGain(); this.ir = Object.fromEntries(Object.entries(SALAS).map(([k, [d, t, b]]) => [k, impulso(c, d, t, b)]));
+    this.c = c; this.saida = saida; this.vivos = new Set(); this.ouvido = v3(1.6, 1.6, 0); this.frente = v3(1, 0, 0); this.t = 0; this.mundo = null; this.eco = c.createGain(); this.ir = Object.fromEntries(Object.entries(SALAS).map(([k, [d, t, b]]) => [k, impulso(c, d, t, b)]));
     this.par = [0, 1].map(() => { const v = c.createConvolver(), g = c.createGain(); g.gain.value = 0; this.eco.connect(v).connect(g).connect(saida); return { v, g }; }); this.qual = 0; this.troca('corredor', .01);
   }
   // Dois ecos em paralelo: ao mudar de sala, um cede lugar ao outro.
@@ -39,7 +41,7 @@ export class Espaco {
     vai(f.entra.frequency, Math.max(180, Math.min(f.low, q.fc, ABERTO * Math.exp(-q.d / (f.solto ? 90 : 26))))); vai(f.g.gain, q.k); vai(f.w.gain, f.wet * f.ref / (f.ref + .4 * Math.max(0, q.d - f.ref))); // o eco cai mais devagar que o som direto: é isso que dá a sensação de distância
   }
   escuta(p, f, dt) {
-    const l = this.c.listener, T = this.c.currentTime; this.ouvido.set(p.x, p.y, p.z); if (l.positionX) for (const [a, v] of [[l.positionX, p.x], [l.positionY, p.y], [l.positionZ, p.z], [l.forwardX, f.x], [l.forwardY, f.y], [l.forwardZ, f.z]]) a.setTargetAtTime(v, T, .015); else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); }
+    const l = this.c.listener, T = this.c.currentTime; this.ouvido.set(p.x, p.y, p.z); const h = Math.hypot(f.x, f.z); if (h > .01) this.frente.set(f.x / h, 0, f.z / h); if (l.positionX) for (const [a, v] of [[l.positionX, p.x], [l.positionY, p.y], [l.positionZ, p.z], [l.forwardX, f.x], [l.forwardY, f.y], [l.forwardZ, f.z]]) a.setTargetAtTime(v, T, .015); else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); }
     if ((this.t -= dt) > 0) return; this.t = ouvidos; this.troca(this.onde(p)?.id ?? (p.x > 30 ? 'ala' : 'corredor')); for (const q of this.vivos) this.situa(q);
   }
 }
