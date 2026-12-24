@@ -10,6 +10,7 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 - A escola foi interditada e abandonada.
 - O sobrenatural é real. As entidades são vítimas inocentes; nem todas são hostis.
 - Visão do personagem: natural, de olho humano, sem filtro de tela. O medo vem do ambiente, escuro e opressivo, com Outlast 1 como referência.
+- Tela inicial com chiado e falhas de sinal, no espírito de Outlast, com novo jogo, carregar e salvar. O efeito só existe nos menus.
 - Mãos, câmera DSLR e arma realistas em primeira pessoa.
 - A câmera documenta, investiga (galeria, ampliar, comparar) e materializa entidades. Armas não ferem o que não foi materializado.
 

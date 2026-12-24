@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node tools/playtest.mjs",
+    "test:menu": "node tools/menutest.mjs",
     "assets": "node tools/fetch-assets.mjs"
   },
   "dependencies": {

@@ -26,14 +26,20 @@ export class Post {
     this.c.addPass(new RenderPass(scene, camera));
     if (high) { for (const t of [this.c.renderTarget1, this.c.renderTarget2]) t.depthTexture = new THREE.DepthTexture(s.x, s.y); this.ao = new AOPass(camera); this.ao.uniforms.P.value = camera.projectionMatrix; this.ao.uniforms.I.value = camera.projectionMatrixInverse; this.c.addPass(this.ao); }
     if (high) this.c.addPass(new UnrealBloomPass(new THREE.Vector2(s.x / 2, s.y / 2), .16, .6, 1.1));
-    this.f = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, asp: { value: 1 }, evf: { value: 0 }, noise: { value: 0 }, hurt: { value: 0 }, white: { value: 0 }, black: { value: 0 }, ex: { value: 1.5 } },
+    this.f = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, asp: { value: 1 }, evf: { value: 0 }, noise: { value: 0 }, hurt: { value: 0 }, white: { value: 0 }, black: { value: 0 }, ex: { value: 1.5 }, sig: { value: 0 }, burst: { value: 0 } },
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `uniform sampler2D tDiffuse;uniform float t,asp,evf,noise,hurt,white,black,ex;varying vec2 vUv;${GRADE}
+      fragmentShader: `uniform sampler2D tDiffuse;uniform float t,asp,evf,noise,hurt,white,black,ex,sig,burst;varying vec2 vUv;${GRADE}
       void main(){vec2 u=vUv,d=u-.5;float r=dot(d*vec2(asp,1.),d*vec2(asp,1.));
         float ln=floor(u.y*220.);float g=step(1.-noise*.16,hash(vec2(ln,floor(t*18.))));u.x+=g*(hash(vec2(ln,t))-.5)*.05*noise;
-        float ca=noise*.002+hurt*.003;vec3 c=vec3(texture2D(tDiffuse,u+d*ca).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*ca).b);
-        c=grade(c,ex*(1.+evf*.35));float l=dot(c,vec3(.33));float n=hash(gl_FragCoord.xy+fract(t)*917.)-.5;c+=n*mix(.016,.006,l)*(1.+evf*1.6+noise*4.);
+        float tr=0.; if(sig>0.){ // fita estragada: só na tela inicial e na pausa
+          float b=floor(u.y*240.),q=floor(t*11.),bk=floor(u.y*13.); u.x+=(hash(vec2(b,floor(t*24.)))-.5)*.003*sig;
+          tr=smoothstep(.07,0.,abs(u.y-1.15+fract(t*.09)*1.3))*sig; u.x+=tr*(hash(vec2(b,floor(t*30.)))-.3)*.07;
+          u.x+=burst*step(.5,hash(vec2(bk,q)))*(hash(vec2(bk,q+7.))-.5)*.34; u.y=fract(u.y+burst*step(.6,hash(vec2(q,3.)))*.17); d=u-.5; }
+        float ca=noise*.002+hurt*.003+sig*.006+burst*.03;vec3 c=vec3(texture2D(tDiffuse,u+d*ca).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*ca).b);
+        c=grade(c,ex*(1.+evf*.35+sig*.9));float l=dot(c,vec3(.33));float n=hash(gl_FragCoord.xy+fract(t)*917.)-.5;c+=n*mix(.016,.006,l)*(1.+evf*1.6+noise*4.);
         c*=1.-smoothstep(.3,1.1,r)*(.42+hurt*.45);c=mix(c,vec3(l*.7+.12*r,l*.12,l*.1),hurt*smoothstep(.02,.6,r));
+        if(sig>0.){float m=dot(c,vec3(.4,.45,.15));c=mix(c,vec3(.70,.86,.70)*pow(m,.85)*1.15,sig*.82);float s=hash(floor(gl_FragCoord.xy/2.)+floor(t*24.)*17.);
+          c=mix(c,vec3(s*.62),sig*.10+tr*.42+burst*.24);c*=1.-sig*.2*(.5+.5*sin(vUv.y*1400.));}
         c=mix(c,vec3(.95,.97,1.),white);c*=1.-black;gl_FragColor=vec4(c,1.);}` });
     this.c.addPass(this.f); this.u = this.f.uniforms;
   }

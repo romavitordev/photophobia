@@ -8,24 +8,27 @@ import { PhotoCamera } from './photo.js';
 import { Post } from './post.js';
 import { Sound } from './audio.js';
 import { cookie } from './paper.js';
-import { clamp, damp, pushOut, rayBoxes, v3 } from './util.js';
+import { Menu } from './menu.js';
+import * as save from './save.js';
+import { LAYER, clamp, damp, pushOut, rayBoxes, v3 } from './util.js';
 
 const $ = (s) => document.querySelector(s), EYE = 1.66, CROUCH = 1.02, FOV = 68;
 const params = new URLSearchParams(location.search), dev = import.meta.env.DEV || params.has('teste');
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, .03, 60); scene.add(cam);
-const snd = new Sound(), code = String(1000 + Math.floor(Math.random() * 9000));
+const snd = new Sound(); let code = String(1000 + Math.floor(Math.random() * 9000));
 const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .012;
 
 const P = { pos: v3(1.6, 0, 0), vel: v3(), yaw: -Math.PI / 2, pitch: 0, h: EYE, hp: 100, bob: 0, camUp: false, shake: 0, kick: 0 };
-const G = { state: 'menu', gun: false, mag: 0, reserve: 0, reload: 0, swap: 0, step: 'inicio', t: 0, lampT: 0, hurt: 0, soft: false, seen: {} };
+const G = { state: 'boot', time: 0, gun: false, mag: 0, reserve: 0, reload: 0, swap: 0, step: 'inicio', t: 0, lampT: 0, hurt: 0, soft: false, seen: {} };
 const keys = {}, sub = { t: 0 };
 let W, ent, photo, post, torch, bounce, dust, gun, handCam, muzzle, high = true;
 
 const GOALS = { inicio: 'Encontre a diretoria.', cadeado: 'A diretoria está trancada. Descubra o segredo do cadeado.', codigo: 'Leia o segredo na foto (Tab) e abra a diretoria.', diretoria: 'Registre o que restou do inquérito na diretoria.', sair: 'Volte ao corredor.', confronto: 'Use o visor para encontrá-la. Fotografe para dar corpo. Só então atire.', registro: 'Fotografe-a uma última vez.', fim: 'Olhe a última foto. Depois saia por onde entrou.', fuga: 'CORRA.' };
 const say = (text, t = 4.5) => { $('#sub').textContent = text; sub.t = t; };
-const goal = (s) => { G.step = s; G.t = 0; $('#obj').textContent = GOALS[s]; };
+const SAFE = ['inicio', 'cadeado', 'codigo', 'diretoria', 'sair', 'fim'];
+const goal = (s) => { if (s !== G.step && SAFE.includes(s)) G.auto = 1; G.step = s; G.t = 0; $('#obj').textContent = GOALS[s]; };
 
 async function init() {
   W = await buildWorld(scene, renderer, code, (k) => ($('#pct').textContent = Math.round(k * 90)));
@@ -34,9 +37,10 @@ async function init() {
   bounce = new THREE.PointLight(0xffe2bd, 0, 7, 1.8); scene.add(bounce); muzzle = new THREE.PointLight(0xffb066, 0, 12, 1.8); scene.add(muzzle);
   dust = makeDust(); makeHands();
   await photo.archive(); await renderer.compileAsync(scene, cam);
-  const b = $('#play'); b.disabled = false; b.textContent = 'Entrar na escola'; b.onclick = begin; setQuality(); requestAnimationFrame(loop);
+  const b = $('#boot-ok'), slot = pending(); b.disabled = false; b.textContent = 'Continuar'; b.focus(); setQuality(); requestAnimationFrame(loop);
+  b.onclick = async () => { OPT.soft = $('#soft').checked; applyOptions(); snd.start(); snd.volume(OPT.vol); $('#boot').hidden = true; if (slot && await load(slot)) return; title(); };
 }
-function setQuality() { high = $('input[name=q]:checked').value === 'alta' && !params.has('leve'); torch.shadow.mapSize.setScalar(high ? 2048 : 1024); torch.shadow.map?.dispose(); torch.shadow.map = null; resize(true); }
+function setQuality() { high = OPT.q === 'alta' && !params.has('leve'); torch.shadow.mapSize.setScalar(high ? 2048 : 1024); torch.shadow.map?.dispose(); torch.shadow.map = null; resize(true); }
 function resize(rebuild) { const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, high ? 1.5 : 1) * (high ? 1 : .75); renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (rebuild === true || !post) { post?.dispose(); post = new Post(renderer, scene, cam, high); } post.size(w, h, pr); }
 
 function makeDust() {
@@ -54,15 +58,55 @@ function makeHands() {
 // A tela da câmera mostra a última foto tirada.
 function showOnLcd(url) { new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; const m = handCam.lcd; m.emissiveMap?.dispose(); m.emissiveMap = t; m.emissiveIntensity = .16; m.needsUpdate = true; }); }
 
-function begin() { G.soft = $('#soft').checked; setQuality(); snd.start(); $('#menu').hidden = true; $('#hud').hidden = false; G.state = 'jogo'; goal('inicio'); say('Eu disse que não precisava voltar aqui.', 5); lockMouse(); }
-const lockMouse = () => { try { $('#c').requestPointerLock()?.catch?.(() => {}); } catch { /* sem suporte */ } };
+// --- Tela inicial, pausa, opções e salvamento
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento */ } } };
+const OPT = { q: 'alta', vol: .85, soft: matchMedia('(prefers-reduced-motion: reduce)').matches, ...JSON.parse(store.get('photophobia') || '{}') }; $('#soft').checked = OPT.soft;
+function applyOptions() { G.soft = menu.soft = OPT.soft; store.set('photophobia', JSON.stringify(OPT)); }
+function bindOptions(n) {
+  const q = n.querySelectorAll('[name=q]'), s = n.querySelector('[name=soft]'), v = n.querySelector('[name=vol]'); q.forEach((i) => { i.checked = i.value === OPT.q; i.onchange = () => { OPT.q = i.value; applyOptions(); setQuality(); }; });
+  s.checked = OPT.soft; s.onchange = () => { OPT.soft = s.checked; applyOptions(); }; v.value = OPT.vol; v.oninput = () => { OPT.vol = +v.value; snd.volume(OPT.vol); applyOptions(); };
+}
+const menu = new Menu({
+  objetivos: GOALS, opcoes: bindOptions, som: (k) => (k === 'falha' ? snd.glitch() : snd.pick(k === 'escolhe')), novo: begin, continuar: resume, sair: () => location.reload(),
+  podeSalvar: () => (G.saving ? 'Salvando.' : SAFE.includes(G.step) && !ent.physical && !G.release ? null : 'Agora não. Ela está aqui.'),
+  carregar: (slot) => (G.playing ? (sessionStorage.setItem('ph-load', slot), location.reload()) : load(slot)), // no meio do jogo, recarrega para partir de um mundo limpo
+  salvar: async (slot) => { const e = await saveTo(slot); if (e) menu.show('aviso', e); else resume(); },
+});
+function pending() { try { const s = sessionStorage.getItem('ph-load'); sessionStorage.removeItem('ph-load'); return s; } catch { return null; } }
+function title() { G.state = 'menu'; $('#hud').hidden = true; snd.menu(true); menu.open('menu'); }
+function enter() { cam.layers.disable(LAYER.GHOST); ent.hide(); ent.solid = 0; post.u.sig.value = post.u.burst.value = 0; snd.menu(false); menu.close(); $('#hud').hidden = false; G.state = 'jogo'; G.playing = true; lockMouse(); }
+function begin() { enter(); goal('inicio'); say('Eu disse que não precisava voltar aqui.', 5); }
+function pause() { if (G.state !== 'jogo') return; overlay('pausa'); $('#hud').hidden = true; snd.menu(true); snd.entity(ent.pos, 0, 0); menu.open('pausa'); }
+function resume() { post.u.sig.value = post.u.burst.value = 0; snd.menu(false); menu.close(); $('#hud').hidden = false; G.state = 'jogo'; lockMouse(); }
+async function saveTo(slot) { // devolve a mensagem de erro, ou nada
+  G.saving = true; const snap = { slot, v: 1, when: Date.now(), time: G.time, code, step: G.step, seen: { ...G.seen }, scare: G.scare ? (G.scare === 3 ? 3 : 1) : 0, gun: G.gun, mag: G.mag, reserve: G.reserve, archive: !!it('arquivo').off, lastX: G.lastX, p: { x: P.pos.x, z: P.pos.z, yaw: P.yaw, pitch: P.pitch, hp: P.hp, torch: P.torch !== false } };
+  try { snap.photos = await save.packPhotos(photo.photos.slice()); await save.write(snap); const e = $('#saved'); e.textContent = 'Jogo salvo'; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 2200); } catch (e) { console.warn(e); return 'Não foi possível salvar. O navegador pode estar em modo privado ou sem espaço.'; } finally { G.saving = false; if (menu.isOpen && menu.mode === 'pausa' && menu.view === 'raiz') menu.show('raiz'); }
+}
+async function load(slot) {
+  const s = await save.read(slot).catch(() => null); if (!s) { menu.show('aviso', 'Esse salvamento não abriu.'); return false; }
+  enter(); code = s.code; W.setCode(code); Object.assign(G, { time: s.time, seen: s.seen, scare: s.scare, gun: s.gun, mag: s.mag, reserve: s.reserve, lastX: s.lastX, release: 0 }); P.pos.set(s.p.x, 0, s.p.z); Object.assign(P, { yaw: s.p.yaw, pitch: s.p.pitch, hp: s.p.hp, torch: s.p.torch });
+  photo.photos = save.unpackPhotos(s.photos); if (photo.photos.length) showOnLcd(photo.photos.at(-1).url); if (s.gun) { it('pistola').off = true; W.pistol.visible = false; } if (s.archive) { it('arquivo').off = true; W.archivePrint.visible = false; }
+  goal(s.step); G.auto = 0; if (['diretoria', 'sair', 'fim'].includes(s.step)) { it('cadeado').off = true; W.doors.lock.visible = false; W.doors.dir.box.off = true; W.doors.dir.target = W.doors.dir.obj.rotation.y = 1.7; }
+  if (['sair', 'fim'].includes(s.step)) W.lamps.forEach((l) => (l.dead = true)); if (s.step === 'sair') { ent.hp = 100; ent.appear(26, 0, 'espreita'); } if (s.gun && !s.mag && !s.reserve) resupply(); return true;
+}
+// Câmera da tela inicial: três cantos da escola; nas falhas de sinal, algo aparece no corredor.
+const SHOTS = [[3.2, 1.55, .35, 15, 1.35, 0], [12.4, 1.6, 7.4, 5, 1.2, 3.6], [27.5, 1.3, -.4, 16, 1.4, .1]];
+function titleShot(dt) {
+  const T = G.shotT = (G.shotT ?? 0) + dt, i = Math.floor(T / 11) % SHOTS.length, s = SHOTS[i], b = menu.update(dt); if (i !== G.shot) { if (G.shot !== undefined) menu.kick(.4); G.shot = i; G.haunt = 0; }
+  if (b && !G.wasB) G.haunt = (G.haunt || 0) + 1; G.wasB = b; cam.position.set(s[0], s[1], s[2]); cam.lookAt(s[3], s[4] + Math.sin(T * .31) * .05, s[5] + Math.sin(T * .23) * .5); cam.updateMatrixWorld();
+  const see = b && i !== 1; ent.b.root.visible = !!see; if (see) { const dir = Math.sign(s[3] - s[0]), d = Math.max(2.6, 7.5 - G.haunt * 1.4); ent.b.root.position.set(s[0] + dir * d, 0, .1); ent.b.root.rotation.y = -dir * Math.PI / 2; ent.b.setSolid(1); ent.b.pose(ent, dt); }
+  lights(dt); post.u.sig.value = OPT.soft ? .55 : 1; post.u.burst.value = b;
+}
+// Depois do Esc o navegador recusa a captura do mouse por cerca de um segundo: tenta de novo uma vez.
+const lockMouse = (again = true) => { try { $('#c').requestPointerLock()?.catch?.(() => { if (again) setTimeout(() => G.state === 'jogo' && !document.pointerLockElement && lockMouse(false), 1300); else if (!dev) say('Clique na tela para olhar em volta.'); }); } catch { /* sem suporte */ } };
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && G.state === 'jogo') pause(); });
 const overlay = (s) => { G.state = s; document.exitPointerLock?.(); photo.raise(false); for (const k in keys) keys[k] = false; };
 const back = () => { photo.gallery.open(false); $('#pad').hidden = true; G.state = 'jogo'; lockMouse(); };
 
 addEventListener('resize', () => post && resize());
 addEventListener('keydown', (e) => {
   if (e.code === 'Tab' && ['jogo', 'galeria'].includes(G.state)) { e.preventDefault(); if (e.repeat) return; if (G.state === 'jogo') { overlay('galeria'); photo.gallery.open(true); } else back(); return; }
-  if (e.code === 'Escape' && ['galeria', 'cadeado'].includes(G.state)) return back();
+  if (e.code === 'Escape' && ['galeria', 'cadeado'].includes(G.state)) return back(); if (e.code === 'Escape' && G.state === 'jogo') return pause();
   if (G.state === 'cadeado' && e.code === 'Enter') return tryCode(); if (G.state !== 'jogo') return;
   if (/^(Space|Arrow|Control)/.test(e.code) || (e.ctrlKey && e.code !== 'KeyR')) e.preventDefault(); keys[e.code] = true; if (e.repeat) return;
   if (e.code === 'KeyF') { P.torch = !P.torch; snd.dry(); } if (e.code === 'KeyE') use(); if (e.code === 'KeyR') reload(); if (e.code === 'KeyC') photo.raise(!photo.up);
@@ -127,7 +171,7 @@ function finish() { overlay('fim'); showEnd('Fim do protótipo', `${photo.photos
 
 // --- Simulação
 function tick(dt) {
-  G.t += dt; post.u.white.value = Math.max(0, post.u.white.value - dt * 3); const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), cr = keys.ControlLeft || keys.ControlRight, run = keys.ShiftLeft && f > 0 && !cr && !photo.up;
+  G.t += dt; G.time += dt; if (G.auto && (G.auto += dt) > 1.6) { G.auto = 0; if (SAFE.includes(G.step)) saveTo('auto'); } post.u.white.value = Math.max(0, post.u.white.value - dt * 3); const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), cr = keys.ControlLeft || keys.ControlRight, run = keys.ShiftLeft && f > 0 && !cr && !photo.up;
   const L = Math.hypot(f, s) || 1, sp = (cr ? 1.05 : run ? 3.5 : photo.up ? 1.15 : 1.95), sy = Math.sin(P.yaw), cy = Math.cos(P.yaw); P.vel.x = damp(P.vel.x, (-sy * f + cy * s) / L * sp, 9, dt); P.vel.z = damp(P.vel.z, (-cy * f - sy * s) / L * sp, 9, dt);
   P.pos.addScaledVector(P.vel, dt); pushOut(W.boxes, P.pos, .27); if (G.step === 'fuga' && P.pos.x < .75) return finish();
   const v = P.vel.length(), pb = P.bob; P.bob += v * dt * (run ? 1.05 : 1.3); if (Math.floor(pb) !== Math.floor(P.bob) && v > .4) snd.step(run); P.h = damp(P.h, cr ? CROUCH : EYE, 9, dt); P.camUp = photo.up;
@@ -182,8 +226,8 @@ let last = 0; function loop(t) {
   requestAnimationFrame(loop); if (G.manual) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; frame(dt);
 }
 function frame(dt) {
-  if (G.state === 'jogo') tick(dt); else if (G.state === 'menu') { const q = performance.now() * .00012; cam.position.set(3.2, 1.55, .35); cam.rotation.set(0, -Math.PI / 2 + Math.sin(q) * .12, 0, 'YXZ'); cam.updateMatrixWorld(); lights(dt); }
-  if (G.state === 'galeria' || G.state === 'cadeado') return; hud(dt); post.render();
+  if (G.state === 'jogo') tick(dt); else if (G.state === 'menu') titleShot(dt); else if (G.state === 'pausa') { post.u.sig.value = OPT.soft ? .55 : 1; post.u.burst.value = menu.update(dt); }
+  if (['boot', 'galeria', 'cadeado'].includes(G.state)) return; hud(dt); post.render();
 }
-if (dev) window.__ph = { G, P, code, keys, get ent() { return ent; }, get photo() { return photo; }, get W() { return W; }, cam, renderer, snap, fire, use, chase, tick, frame, step: (n, dt = 1 / 30) => { for (let i = 0; i < n && G.state === 'jogo'; i++) tick(dt); } };
-init().catch((e) => { console.error(e); $('#play').textContent = 'Não foi possível carregar. Recarregue a página.'; });
+if (dev) window.__ph = { G, P, get code() { return code; }, menu, pause, store: saveTo, keys, get ent() { return ent; }, get photo() { return photo; }, get W() { return W; }, cam, renderer, snap, fire, use, chase, tick, frame, step: (n, dt = 1 / 30) => { for (let i = 0; i < n && G.state === 'jogo'; i++) tick(dt); } };
+init().catch((e) => { console.error(e); $('#boot-ok').textContent = 'Não foi possível carregar. Recarregue a página.'; });

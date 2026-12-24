@@ -106,7 +106,7 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   }
   const board = mesh(new THREE.PlaneGeometry(3.4, 1.25), new THREE.MeshStandardMaterial({ map: P.smears(), roughness: .72 }), 4.03, 1.62, 5.4); board.rotation.y = Math.PI / 2;
   for (const [y, h] of [[.97, .07], [2.27, .05]]) mesh(new THREE.BoxGeometry(.05, h, 3.5), M.wood, 4.03, y, 5.4); for (const z of [3.68, 7.12]) mesh(new THREE.BoxGeometry(.05, 1.3, .05), M.wood, 4.03, 1.62, z);
-  const ck = mesh(new THREE.PlaneGeometry(1.5, .75), decal({ map: P.chalk(code), emissive: 0xffffff, emissiveMap: P.chalk(code), emissiveIntensity: .25 }), 4.045, 1.66, 5.7); ck.rotation.y = Math.PI / 2; ck.layers.set(LAYER.PHOTO); ck.castShadow = false;
+  const ck = mesh(new THREE.PlaneGeometry(1.5, .75), decal({ map: P.chalk(code), emissive: 0xffffff, emissiveMap: P.chalk(code), emissiveIntensity: .25 }), 4.045, 1.66, 5.7); ck.rotation.y = Math.PI / 2; ck.layers.set(LAYER.PHOTO); ck.castShadow = false; W.setCode = (c) => { ck.material.map = ck.material.emissiveMap = P.chalk(c); ck.material.needsUpdate = true; };
   const clock = put('wall_clock', 12.99, 2.45, 4.6, -Math.PI / 2, 1.3); clock.visible = false; W.archiveClock = clock;
   const mark = mesh(new THREE.CircleGeometry(.205, 40), decal({ color: 0xa8a493, opacity: .55 }), 12.985, 2.45, 4.6); mark.rotation.y = -Math.PI / 2; mark.castShadow = false; W.clockMark = mark;
   for (const x of [5.6, 8.5, 11.4]) {

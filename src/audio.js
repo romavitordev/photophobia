@@ -12,6 +12,7 @@ export class Sound {
     for (const [f, q, lf] of [[900, 7, 2.7], [1700, 9, 3.9], [420, 4, .8]]) { const s = this.src(true), b = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = .5; l.frequency.value = lf; lg.gain.value = .5; l.connect(lg).connect(g.gain); l.start(); s.connect(b).connect(g).connect(this.ent); s.start(); }
     this.ten = c.createGain(); this.ten.gain.value = 0; this.ten.connect(this.rev); this.ten.connect(this.out); for (const f of [233, 247, 261.5, 370]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const b = c.createBiquadFilter(); b.frequency.value = 700; const g = c.createGain(); g.gain.value = .03; o.connect(b).connect(g).connect(this.ten); o.start(); }
   }
+  volume(v) { this.master?.gain.setTargetAtTime(v, this.c.currentTime, .05); }
   src(loop) { const s = this.c.createBufferSource(); s.buffer = this.noise; s.loop = !!loop; return s; }
   loop(f, type, vol, lfo) { const s = this.src(true), b = this.c.createBiquadFilter(), g = this.c.createGain(), l = this.c.createOscillator(), lg = this.c.createGain(); b.type = type; b.frequency.value = f; g.gain.value = vol; l.frequency.value = lfo; lg.gain.value = vol * .6; l.connect(lg).connect(g.gain); l.start(); s.connect(b).connect(g).connect(this.out); s.start(); }
   burst(f, q, vol, dur, { type = 'bandpass', at = 0, to = this.out, wet = 0, end } = {}) { if (!this.c) return; const t = this.c.currentTime + at, s = this.src(), b = this.c.createBiquadFilter(), g = this.c.createGain(); b.type = type; b.frequency.setValueAtTime(f, t); if (end) b.frequency.exponentialRampToValueAtTime(end, t + dur); b.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(b).connect(g); g.connect(to); if (wet) { const w = this.c.createGain(); w.gain.value = wet; g.connect(w).connect(this.rev); } s.start(t, Math.random() * 2); s.stop(t + dur + .02); }
@@ -41,6 +42,13 @@ export class Sound {
   }
   breath(k) { this.burst(620, 1.1, .1 + k * .16, .5, { end: 1300 }); this.burst(900, 1.1, .08 + k * .14, .62, { at: .62, end: 380 }); }
   scream(p) { this.burst(1250, 5, .9, 1.5, { end: 420, to: this.pan || this.out }); this.tone(540, 170, .28, 1.4, { type: 'sawtooth', wet: 1.4 }); this.tone(571, 160, .24, 1.5, { type: 'sawtooth', wet: 1.4 }); }
+  // Tela inicial: chiado de fita, zumbido e falhas de sinal.
+  menu(on) {
+    if (!this.c) return; const t = this.c.currentTime; if (!this.tape) { this.tape = this.c.createGain(); this.tape.gain.value = 0; this.tape.connect(this.out); const s = this.src(true), b = this.c.createBiquadFilter(), g = this.c.createGain(); b.type = 'highpass'; b.frequency.value = 1900; g.gain.value = .5; s.connect(b).connect(g).connect(this.tape); s.start(); for (const [f, v] of [[60, .5], [180, .14], [33, .8], [34.3, .8]]) { const o = this.c.createOscillator(), q = this.c.createGain(); o.frequency.value = f; q.gain.value = v; o.connect(q).connect(this.tape); o.start(); } }
+    this.tape.gain.setTargetAtTime(on ? .075 : 0, t, on ? .4 : .08);
+  }
+  glitch() { for (let i = 0; i < 3 + Math.random() * 4; i++) this.burst(700 + Math.random() * 5200, 2 + Math.random() * 8, .1 + Math.random() * .16, .03 + Math.random() * .06, { at: i * .05 }); this.tone(90 + Math.random() * 900, 40, .07, .16, { type: 'square' }); }
+  pick(ok) { this.burst(ok ? 900 : 2600, 5, ok ? .22 : .05, ok ? .09 : .03, { wet: ok ? .6 : 0 }); }
   zap() { this.burst(4200, 6, .05, .05); }
   listener(p, f) { const l = this.c?.listener; if (!l) return; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); } }
   entity(p, vol, tension) { if (!this.c) return; const t = this.c.currentTime; if (this.pan.positionX) { this.pan.positionX.value = p.x; this.pan.positionY.value = p.y; this.pan.positionZ.value = p.z; } this.ent.gain.setTargetAtTime(vol, t, .25); this.ten.gain.setTargetAtTime(tension, t, .5); }

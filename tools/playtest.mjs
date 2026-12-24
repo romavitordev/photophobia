@@ -13,8 +13,8 @@ const snap = async () => { await ev(async () => { await __ph.snap(); const l = _
 const save = async (name) => { const d = await ev(async () => { const u = __ph.photo.photos.at(-1).url, bl = await (await fetch(u)).blob(); return new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(bl); }); }); fs.writeFileSync(`.shots/foto-${name}.jpg`, Buffer.from(d.split(',')[1], 'base64')); };
 const G = () => ev(() => ({ step: __ph.G.step, state: __ph.G.state, hp: __ph.P.hp, ent: __ph.ent.state, ehp: __ph.ent.hp, mag: __ph.G.mag }));
 const end = async () => { ok(!errs.length, 'sem erros no console ' + errs.join('\n')); await b.close(); await srv.close(); process.exit(bad ? 1 : 0); };
-await p.goto(url + '?teste' + quality); await p.waitForFunction(() => !document.querySelector('#play').disabled, null, { timeout: 90000 }).catch(() => {}); if (errs.length) await end(); await p.screenshot({ path: '.shots/00-menu.png' });
-await ev(() => (__ph.G.manual = true)); await p.click('#play'); await ev(() => __ph.step(5)); await shot('corredor');
+await p.goto(url + '?teste' + quality); await p.waitForFunction(() => !document.querySelector('#boot-ok').disabled, null, { timeout: 90000 }).catch(() => {}); if (errs.length) await end(); 
+await ev(() => (__ph.G.manual = true)); await p.click('#boot-ok'); await p.click('text=Novo jogo'); await ev(() => __ph.step(5)); await shot('corredor');
 await ev(() => { __ph.keys.KeyW = true; __ph.step(40); __ph.keys.KeyW = false; }); ok((await ev(() => __ph.P.pos.x)) > 3, 'anda com W');
 await go(3, .2, Math.PI); await look(3, 1.55, 1.47); await shot('aviso'); await ev(() => __ph.step(1)); await photo(); await shot('visor'); await snap(); await save('aviso'); ok((await G()).step === 'cadeado', 'aviso fotografado');
 await ev(() => { __ph.photo.raise(false); __ph.step(70); }); await go(12, 7.6, .9); await look(5, 1.3, 3.5); await shot('sala3'); await go(7.6, 5.55, 1.57); await look(4.03, 1.6, 5.6); await shot('quadro-olho-nu'); await photo(1.2); await snap(); await save('quadro'); ok((await G()).step === 'codigo', 'quadro fotografado');
