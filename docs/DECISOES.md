@@ -16,9 +16,10 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 - Portas batendo rápido são o sinal visual de que a assombração está no local.
 - O zelador faz parte do caminho obrigatório: a perseguição final só começa depois dele.
 - Além das almas de quem morreu, a escola virou um lugar paranormal que atrai outras criaturas, inclusive as que não morreram ali. O jogo conta isso com uma escrita de sangue que se faz sozinha na parede, com um trovão muito alto no instante em que o jogador a encara de frente, nunca por documento.
-- O "CORRA" não encerra o jogo: depois dele é preciso achar a chave do portão de ferro. Do outro lado há um corredor escuro, com luzes piscando, cortinas empurradas pelo vento e trovões lá fora, que leva ao refeitório.
+- O "CORRA" leva à porta por onde ele entrou, que está trancada. Ali é preciso enfrentar a perseguidora, e ela morre a tiros. Depois ele acha a chave do zelador e abre o portão de ferro. Do outro lado há um corredor escuro, com luzes piscando, cortinas empurradas pelo vento e trovões lá fora, que leva ao refeitório.
 - No refeitório há uma mesa grande com um banquete à luz de velas. Na foto vista na galeria, a comida é podridão, vermes e corpos, e um homem enorme, sem camisa, cinzento e sujo come dos pratos. Ao fechar a galeria ele passa a ser visível, levanta e ataca. Ele sempre esteve ali.
-- A senha da diretoria é girada em um cadeado antigo de quatro discos, não digitada.
+- O jogo funciona com teclado e mouse, controle e tela de toque. Ele troca sozinho conforme o que o jogador usa, e as dicas na tela acompanham.
+- A senha da diretoria é girada em um cadeado antigo de quatro discos, não digitada. Cada número faz um tique leve, e o número certo de cada disco um tique levemente mais alto. O cadeado abre sozinho quando os quatro se alinham.
 - O jogo roda em tela cheia por padrão; Esc fecha o que estiver aberto antes de pausar.
 - Munição é encontrada em caixas de munição.
 - Modo foto na pausa, separado da câmera do personagem. Filtros de imagem só existem nele e nos menus.
@@ -33,7 +34,6 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 | Foto mostra o que o olho não vê (giz apagado) | Faz a câmera servir à investigação antes do combate | Vira regra geral da câmera? |
 | Depois da queda, a última foto mostra a pessoa inteira | Dá fim ao confronto registrando, não matando | Pode responder à pergunta 6; cuidado |
 | Anotação à mão no pedido de encerramento | Recompensa ampliar a foto | Quem escreveu? |
-| Perseguição final por uma presença que não cai com tiros | Referência de Outlast | Quem persegue? É a mesma? |
 | Fitas de isolamento e marcadores numerados | A escola foi interditada após a perícia | Os marcadores apontam para algo? |
 | Relógio ausente na sala 3 | Demonstra a comparação antigo × atual | Não significa nada ainda |
 | Pistola encontrada na diretoria | Só para testar o ciclo | De onde vem a arma dele? |
@@ -42,8 +42,8 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 | Zelador morto por tiro comum | A foto de perto já o materializou | Confirma a regra de materialização? |
 | Texto da parede: "Nós morremos aqui / Eles não / Vieram pelo cheiro", e "Estão com fome" só na foto | Separa vítimas e forasteiros sem dizer quem escreveu | O texto serve? Toca a pergunta 6; cuidado |
 | Chave do portão no chão, ao pé da cadeira de rodas | O zelador diz que abria o portão todo dia | O lugar serve? |
-| A perseguidora some na porta de entrada | Encerra a fuga e devolve o jogador ao portão | Por que ela some? |
 | Corpos adultos, sem identidade, no banquete | São de outro lugar, não vítimas do atentado | De onde vieram? |
+| A perseguidora do CORRA é a mesma presença, que volta ("Parou. ...De novo.") | Reaproveita quem ele já derrubou | É a mesma? Quem é? |
 | Barra de tinta verde, avisos em português | Referência visual de escola pública brasileira | País, cidade e época |
 
 ## Cuidado com o tema

@@ -1,4 +1,5 @@
 // Câmera fotográfica: visor, foco, captura real da cena, leitura do que foi enquadrado e galeria.
+import { pinca } from './entrada.js';
 import * as THREE from 'three';
 import { LAYER, clamp, damp, rayBoxes, v3 } from './util.js';
 import { GRADE } from './post.js';
@@ -84,8 +85,8 @@ class Gallery {
   constructor(pc) {
     this.pc = pc; this.sel = -1; this.cmp = null; this.view = { z: 1, x: 0, y: 0 }; const st = $('#g-stage');
     st.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
-    st.addEventListener('pointerdown', (e) => { this.drag = [e.clientX, e.clientY]; st.setPointerCapture(e.pointerId); });
-    st.addEventListener('pointermove', (e) => { if (!this.drag) return; this.view.x += e.clientX - this.drag[0]; this.view.y += e.clientY - this.drag[1]; this.drag = [e.clientX, e.clientY]; this.apply(); });
+    pinca(st, (k) => this.zoom(k)); st.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; this.drag = [e.clientX, e.clientY]; st.setPointerCapture(e.pointerId); });
+    st.addEventListener('pointermove', (e) => { if (!this.drag || !e.isPrimary) return; this.view.x += e.clientX - this.drag[0]; this.view.y += e.clientY - this.drag[1]; this.drag = [e.clientX, e.clientY]; this.apply(); });
     st.addEventListener('pointerup', () => (this.drag = null));
     $('#g-in').onclick = () => this.zoom(1.4); $('#g-out').onclick = () => this.zoom(1 / 1.4);
     $('#g-cmp').onclick = () => { this.cmp = this.cmp === null ? -1 : null; this.refresh(); };
@@ -93,6 +94,7 @@ class Gallery {
   zoom(f) { this.view.z = clamp(this.view.z * f, 1, 8); if (this.view.z === 1) this.view.x = this.view.y = 0; this.apply(); }
   apply() { const v = this.view, s = $('#g-stage').getBoundingClientRect(), mx = s.width * (v.z - 1) / 2, my = s.height * (v.z - 1) / 2; v.x = clamp(v.x, -mx, mx); v.y = clamp(v.y, -my, my); document.querySelectorAll('#g-stage img').forEach((i) => (i.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`)); $('#g-zoom').textContent = v.z.toFixed(1) + '×'; }
   open(on) { this.isOpen = on; $('#gallery').hidden = !on; if (on) { if (this.sel < 0) this.sel = this.pc.photos.length - 1; this.refresh(); $('#g-close').focus(); } }
+  anda(d) { const n = this.pc.photos.length; if (!n) return; const i = this.cmp !== null && this.cmp >= 0 ? this.cmp : this.sel; this.pick(clamp(i + d, 0, n - 1)); $('#g-strip .on:last-of-type')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   pick(i) { if (this.cmp !== null && i !== this.sel) this.cmp = i; else { this.sel = i; this.view = { z: 1, x: 0, y: 0 }; } this.refresh(); }
   refresh() {
     if (!this.isOpen) return; const P = this.pc.photos, st = $('#g-stage'), cur = P[this.sel], tag = (p) => `${p.kind} ${String(p.id).padStart(3, '0')}`;

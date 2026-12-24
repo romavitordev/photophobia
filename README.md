@@ -12,7 +12,8 @@ Survival horror fotográfico em primeira pessoa, no navegador. Um ex-policial vo
 - **Sinais da presença:** portas e armários batem sozinhos quando ela está perto.
 - **Munição:** é pouca, e o resto está em caixas espalhadas pela escola.
 - **O zelador:** depois do confronto, a cadeira de rodas no fim do corredor chama você. Fotografe-a de perto.
-- **Depois do CORRA:** a chave do portão de ferro ficou com quem o abria todo dia. Do outro lado, um corredor sob tempestade leva ao refeitório.
+- **CORRA:** volte para a porta de entrada. Ela está trancada: ali você tem que enfrentar o que vem atrás. Acerte a cabeça para fazê-la parar.
+- **Depois:** a chave do zelador está no chão, ao pé da cadeira de rodas, sob a lâmpada. Do outro lado, um corredor sob tempestade leva ao refeitório.
 - **O refeitório:** fotografe a mesa e veja a foto na galeria (Tab). Tenha a pistola pronta ao fechar.
 - **Fugir:** nem tudo cai com tiros.
 - **Cadeado de discos:** quatro discos de 0 a 9, girados um a um até a senha se alinhar.
@@ -35,6 +36,8 @@ Survival horror fotográfico em primeira pessoa, no navegador. Um ex-policial vo
 | Esc (ou Start no controle) | fecha o que estiver aberto; sem nada aberto, pausa |
 | Segurar Esc | sair da tela cheia |
 
+Também dá para jogar com controle (Xbox, PlayStation e compatíveis) ou no celular, por toque. O jogo troca sozinho conforme o que você usar; os botões estão em **Controles**, no menu. No celular, jogue com o aparelho deitado; a imagem começa em Leve e a resolução baixa se o aparelho não acompanhar.
+
 ## Rodar no computador
 ```bash
 npm install --include=dev
@@ -49,6 +52,7 @@ npm run dev
 | `npm run test:cenas` | mira, munição, portas, foto de documento, zelador e Start |
 | `npm run test:foto` | modo foto |
 | `npm run test:refeitorio` | chave, portão, tempestade, escrita na parede, banquete e glutão |
+| `npm run test:toque` | celular simulado (toque) e controle simulado |
 | `npm run test:tela` | tela cheia, captura do mouse e Esc |
 | `npm test -- --alta --ate=sala` | primeira metade em qualidade alta |
 | `node tools/lookdev.mjs` | retratos da presença e das mãos |
@@ -58,7 +62,7 @@ npm run dev
 | `npm run assets` | baixa e otimiza de novo os materiais e modelos |
 
 ## Código
-`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/tempestade.js` janelas, cortinas e relâmpagos · `src/sangue.js` escrita na parede · `src/refeitorio.js` banquete · `src/glutao.js` o glutão · `src/body.js` corpos · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som posicional, gravações e reserva sintetizada · `src/zelador.js` o velho da cadeira · `src/modofoto.js` modo foto · `src/cadeado.js` cadeado de discos · `src/main.js` jogador, arma e roteiro
+`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/entrada.js` toque e controle · `src/tempestade.js` janelas, cortinas e relâmpagos · `src/sangue.js` escrita na parede · `src/refeitorio.js` banquete · `src/glutao.js` o glutão · `src/body.js` corpos · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som posicional, gravações e reserva sintetizada · `src/zelador.js` o velho da cadeira · `src/modofoto.js` modo foto · `src/cadeado.js` cadeado de discos · `src/main.js` jogador, arma e roteiro
 
 Leia [docs/DECISOES.md](docs/DECISOES.md) antes de escrever qualquer texto de história e [docs/REFERENCIAS.md](docs/REFERENCIAS.md) para a pesquisa.
 
