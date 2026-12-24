@@ -1,5 +1,10 @@
 name: Publicar versão jogável
-on: { push: { branches: [main] }, workflow_dispatch: {} }
+# Com Settings > Pages > Source em "Deploy from a branch", o GitHub também publica o código cru a cada envio
+# e pode sobrescrever o jogo. O gatilho workflow_run republica depois dele. Com a origem em "GitHub Actions", não dispara.
+on:
+  push: { branches: [main] }
+  workflow_run: { workflows: ['pages build and deployment'], types: [completed] }
+  workflow_dispatch: {}
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
