@@ -4,26 +4,11 @@ Estado em 24/12/2026. Apague este arquivo quando tudo estiver feito. Leia també
 
 ## Onde está
 
-- **No ar e na `main`:** 0.4.0.
-- **No branch `ajustes-0.4.1`:** código pronto, falta terminar os testes e publicar. Muda:
-  - o trovão vem do lado das janelas onde o relâmpago aparece (na sala 3 vinha do lado oposto);
-  - as primeiras reflexões do eco não puxam mais para um lado;
-  - Opções ganhou "Testar os lados do som" e "Inverter esquerda e direita do som";
-  - em telas baixas, dá para rolar até todas as Opções.
+- **No ar e na `main`:** 0.4.1, com todos os testes passando.
 - A queixa de "esquerda e direita invertidas" era o fone do jogador ao contrário. Não há o que corrigir nisso.
+- No Windows, os testes usam o Playwright 1.65.2 (Chromium 1255), instalado fora do projeto e apontado por `NODE_PATH`.
 
-## 1. Fechar a 0.4.1
-
-Passaram no código final: som, menu, tela, cenas, toque (toque e controle), refeitório a e b, fotos a e a partida completa (`playtest`).
-
-Faltam, porque foram interrompidos sem apontar falha:
-
-    node tools/fototest.mjs b
-    node tools/refeitoriotest.mjs c
-
-Se passarem, juntar o branch na `main`. O push na `main` publica o site sozinho. Conferir a versão na tela inicial.
-
-## 2. Pedidos para a 0.5.0 (nada começado no código)
+## 1. Pedidos para a 0.5.0 (nada começado no código)
 
 ### Zelador
 - [ ] Voz mais masculina e natural. A atual soa ruim, com grave forçado: `tools/voz-zelador.sh` baixa a rotação (`asetrate`) e soma vibrato e tremolo.
@@ -61,7 +46,7 @@ Cuidados que continuam valendo: criar do zero, sem copiar personagem existente; 
 
 Ao trocar os modelos, manter o que o jogo usa: os nomes dos ossos (`hips spine chest neck head`, e `arm elbow hand hip knee foot` com `L` e `R`), a boca (`uJaw`), o surgimento (`uS`) e a versão fantasma no visor.
 
-## 3. Publicar
+## 2. Publicar
 
 Subir `package.json` para 0.5.0 (o número aparece na tela inicial), rodar todos os testes, atualizar `README.md` e `DECISOES.md` e só então levar para a `main`. Os testes são lentos sem placa de vídeo: no máximo dois ao mesmo tempo, senão estouram o tempo sem haver defeito.
 
