@@ -46,7 +46,7 @@ export class Menu {
     if (view === 'opcoes') out = [el('h2', '', 'Opções'), $('#t-opcoes').content.cloneNode(true), voltar()];
     if (view === 'controles') out = [el('h2', '', 'Controles'), $('#t-controles').content.cloneNode(true), voltar()];
     if (view === 'aviso') out = [el('p', 'msg', arg), voltar()];
-    n.replaceChildren(...out.filter(Boolean)); if (view === 'opcoes') this.on.opcoes(n); n.querySelector('button:not(:disabled):not(.lados)')?.focus();
+    n.replaceChildren(...out.filter(Boolean)); if (view === 'opcoes') this.on.opcoes(n); n.querySelector('button:not(:disabled):not(.lados)')?.focus({ preventScroll: true }); this.root.scrollTop = 0;
   }
   kick(d) { if (!this.soft) { this.burst = Math.max(this.burst, d); this.on.som('falha'); } }
   // Devolve o quanto o sinal está quebrado agora (0 a 1). Falhas espaçadas: nunca mais de três por segundo.
