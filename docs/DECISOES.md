@@ -14,6 +14,9 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 - Mãos, câmera DSLR e arma realistas em primeira pessoa.
 - Há um velho na cadeira de rodas, visível só depois de fotografado de perto. Parece inofensivo, diz que é o zelador e que levou um tiro na cintura. Se o jogador se aproxima, ele salta e grita; um tiro na cabeça o mata na hora.
 - Portas batendo rápido são o sinal visual de que a assombração está no local.
+- O zelador faz parte do caminho obrigatório: a perseguição final só começa depois dele.
+- A senha da diretoria é girada em um cadeado antigo de quatro discos, não digitada.
+- O jogo roda em tela cheia por padrão; Esc fecha o que estiver aberto antes de pausar.
 - Munição é encontrada em caixas de munição.
 - Modo foto na pausa, separado da câmera do personagem. Filtros de imagem só existem nele e nos menus.
 - A câmera documenta, investiga (galeria, ampliar, comparar) e materializa entidades. Armas não ferem o que não foi materializado.

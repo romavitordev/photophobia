@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildLock } from './cadeado.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -75,7 +76,7 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   const sala = doorLeaf(); sala.position.set(5.01, 0, 1.6); sala.rotation.y = -1.75; scene.add(sala); W.slams.push({ kind: 'porta', obj: sala, base: -1.75, open: -1.6, shut: -.12, pos: v3(5.4, 1.2, 1.9), t: 0, ph: 0 }); frame(5.5, 1.58);
   const dir = doorLeaf(); dir.position.set(16.71, 0, -1.58); scene.add(dir); frame(17.2, -1.58);
   W.doors.dir = { obj: dir, box: collide(16.7, 17.7, 0, 2.15, -1.64, -1.52), target: 0 };
-  const lock = new THREE.Group(); mesh(new THREE.BoxGeometry(.075, .09, .03), M.metal, 0, 0, 0, lock); mesh(new THREE.TorusGeometry(.026, .006, 8, 20, Math.PI), M.dark, 0, .045, 0, lock); lock.position.set(.89, 1.16, .05); dir.add(lock); W.doors.lock = lock;
+  const lock = new THREE.Group(); const bl = buildLock(); bl.scale.setScalar(.05); lock.add(bl); mesh(new THREE.BoxGeometry(.2, .035, .02), M.dark, 0, .075, -.022, lock); lock.position.set(.86, 1.12, .062); W.lockModel = bl; dir.add(lock); W.doors.lock = lock;
   for (const [x, s] of [[11.5, -1], [24.5, -1], [21, 1], [27, 1]]) { const d = doorLeaf(); d.position.set(x - .49, 0, s * 1.475); scene.add(d); frame(x, s * 1.5);
     const voidP = new THREE.Mesh(new THREE.PlaneGeometry(.99, 2.14), VOID); voidP.position.set(x, 1.07, s * 1.4985); voidP.rotation.y = s > 0 ? Math.PI : 0; scene.add(voidP); W.slams.push({ kind: 'porta', obj: d, base: 0, open: s * .95, shut: 0, pos: v3(x, 1.2, s * 1.4), t: 0, ph: 0 }); }
   const gate = new THREE.Group(); for (let i = 0; i <= 12; i++) mesh(new THREE.CylinderGeometry(.013, .013, 2.4, 8), M.metal, 0, 1.2, -.9 + i * .15, gate); for (const y of [.12, 1.1, 2.3]) mesh(new THREE.BoxGeometry(.04, .05, 1.8), M.metal, 0, y, 0, gate); gate.position.set(30.05, 0, 0); scene.add(gate);
@@ -122,7 +123,7 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   put('binder_notebook', 18.75, top, -4.75, .4); put('binder_notebook', 18.72, top + .022, -4.72, -.2); put('vintage_telephone_wall_clock', 18.6, 1.4, -6.78, 0);
   W.pistol = new THREE.Group(); for (const n of ['Slide', 'Frame', 'Trigger']) { const q = lib.fp_pistola.getObjectByName(n).clone(); q.material = q.material.clone(); W.pistol.add(q); } W.pistol.position.set(20.05, top + .017, -4.62); W.pistol.rotation.set(0, 2.4, Math.PI / 2, 'YXZ'); scene.add(W.pistol);
   // Corredor
-  solid(put('metal_trash_can', 1.2, 0, 1.15, .4)); solid(put('korean_fire_extinguisher_01', 15.4, 0, -1.3, 0)); W.chair = put('wheelchair_01', 25.6, 0, .72, -2.0); solid(W.chair); { const t = put('SchoolChair_01', 23.4, .3, .9, 0); t.rotation.set(-1.5, 0, 1); }
+  solid(put('metal_trash_can', 1.2, 0, 1.15, .4)); solid(put('korean_fire_extinguisher_01', 15.4, 0, -1.3, 0)); W.chair = put('wheelchair_01', 25.6, 0, .72, -2.0); W.chairBox = solid(W.chair); { const t = put('SchoolChair_01', 23.4, .3, .9, 0); t.rotation.set(-1.5, 0, 1); }
   const cx = put('cardboard_box_01', 18.4, 0, 1.2, .3); solid(cx);
   // --- Caixas de munição: papelão sem marca, tampa aberta, cartuchos de 9 mm em pé
   const topOf = (o) => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o).max.y; };
@@ -160,6 +161,7 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   const moon = new THREE.SpotLight(0x8fb2d9, 210, 30, .5, .5, 2); moon.position.set(10.5, 8.5, 17); moon.target.position.set(7.8, 0, 4.4); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.camera.near = 5; moon.shadow.bias = -.0006; moon.shadow.normalBias = .02; moon.shadow.autoUpdate = false; moon.shadow.needsUpdate = true; scene.add(moon, moon.target);
   W.lamps = []; for (const [x, on] of [[2.4, 0], [8, 1], [14, 0], [20.5, 0], [26.2, 0]]) {
     const f = new THREE.Group(); mesh(new THREE.BoxGeometry(1.25, .06, .2), M.white, 0, 0, 0, f); const tm = new THREE.MeshStandardMaterial({ color: 0x55575a, emissive: 0xcfe4d8, emissiveIntensity: 0, roughness: .4 }); for (const z of [-.05, .05]) mesh(new THREE.CylinderGeometry(.014, .014, 1.18, 10).rotateZ(Math.PI / 2), tm, 0, -.05, z, f).castShadow = false; f.position.set(x, H - .36, 0); if (x === 20.5) f.rotation.z = -.16; scene.add(f);
+    if (x > 25) { const l = new THREE.SpotLight(0xd8e2c8, 0, 6, .5, .8, 2); l.position.set(25.7, H - .3, .2); l.target.position.set(25.6, 0, .55); scene.add(l, l.target); W.chairLamp = { l, tm, power: 70, dead: true, chair: true }; W.lamps.push(W.chairLamp); }
     if (on) { const l = new THREE.SpotLight(0xc4dccd, 0, 9, 1.15, .9, 2); l.position.set(x, H - .46, 0); l.target.position.set(x, 0, 0); l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; l.shadow.bias = -.002; scene.add(l, l.target); W.lamps.push({ l, tm, power: 13 }); }
   }
   const ex = mesh(new THREE.PlaneGeometry(.5, .17), new THREE.MeshStandardMaterial({ color: 0x220303, emissive: 0xff2412, emissiveMap: P.plate('SAÍDA'), emissiveIntensity: .8 }), 29.96, 2.62, 0); ex.rotation.y = -Math.PI / 2; const el = new THREE.PointLight(0xff2a14, .7, 6, 2); el.position.set(29.6, 2.5, 0); scene.add(el);

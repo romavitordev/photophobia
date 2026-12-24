@@ -24,3 +24,5 @@ Quadros por segundo no Chromium sem GPU não dizem nada sobre o jogo real.
 - **Susto a menos de 1 m:** a luz sai da câmera e não da mão, o corpo não projeta sombra em si mesmo e a arma desce para não tapar o rosto.
 - **Modo foto por acúmulo:** a média de muitos renders, cada um com um ponto da lente, da luz e do tempo, dá foco, sombra suave, rastro e antisserrilhado de uma vez. Reserve as luzes antes: criar luz na hora recompila todos os materiais.
 - **Trabalho de GPU é assíncrono.** Não limite amostras pelo tempo de CPU; siga o tempo entre quadros.
+- **Encontro importante não pode depender de uma dica que some.** Dê a ele uma etapa própria, com objetivo na tela, luz e som, e só então libere o resto.
+- **Esc e captura do mouse:** pedir `requestPointerLock` com o Esc ainda pressionado faz o navegador soltar o mouse logo depois. Espere o `keyup`. Em tela cheia, `navigator.keyboard.lock(['Escape'])` entrega o toque ao jogo (só Chromium).

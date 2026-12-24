@@ -11,9 +11,11 @@ Survival horror fotográfico em primeira pessoa, no navegador. Um ex-policial vo
 - **Materializar e lutar:** a presença só existe no visor. A foto dá corpo a ela por alguns segundos, e só então a pistola funciona, com munição limitada.
 - **Sinais da presença:** portas e armários batem sozinhos quando ela está perto.
 - **Munição:** é pouca, e o resto está em caixas espalhadas pela escola.
-- **O zelador:** há uma cadeira de rodas vazia no fim do corredor. Fotografe de perto.
+- **O zelador:** depois do confronto, a cadeira de rodas no fim do corredor chama você. Fotografe-a de perto.
 - **Fugir:** nem tudo cai com tiros.
-- **Modo foto:** pela pausa ou com P. Jogo congelado, câmera livre, até três luzes (ring light, softbox, refletor, lâmpada) com cor e temperatura, foco com guia, abertura, obturador com rastro de movimento, dez filtros, temperatura, matiz, sete grades e oito proporções. A foto vai para os downloads e não conta na investigação.
+- **Cadeado de discos:** quatro discos de 0 a 9, girados um a um até a senha se alinhar.
+- **Modo foto:** pela pausa ou com P. Jogo congelado e câmera livre, com seis abas: estilos prontos, câmera (foco com guia, desfoque, obturador), até cinco luzes, cena (esconder ou girar personagens, luzes da escola, névoa), imagem (19 filtros, sombras, altas-luzes, gama, nitidez, temperatura, matiz) e quadro (grades, proporções, molduras, legenda, data). Salva em até 4K, nos downloads, e não conta na investigação.
+- **Tela cheia:** ligada por padrão; segure Esc para sair, ou desligue em Opções.
 - **Tela inicial:** Continuar, Novo jogo, Carregar jogo, Opções e Controles, com chiado e falhas de fita. Dentro do jogo a visão é natural.
 - **Salvar:** automático a cada avanço e em três espaços, pela pausa (Esc). Não dá para salvar durante o confronto ou a perseguição. Tudo fica no próprio navegador, inclusive as fotos; limpar os dados do site apaga os salvamentos.
 
@@ -28,7 +30,8 @@ Survival horror fotográfico em primeira pessoa, no navegador. Um ex-policial vo
 | Tab | galeria de fotos |
 | E · F · R | interagir · lanterna · recarregar |
 | P | modo foto |
-| Esc (ou Start no controle) | pausa: salvar, opções, modo foto |
+| Esc (ou Start no controle) | fecha o que estiver aberto; sem nada aberto, pausa |
+| Segurar Esc | sair da tela cheia |
 
 ## Rodar no computador
 ```bash
@@ -43,6 +46,7 @@ npm run dev
 | `npm run test:menu` | tela inicial, pausa, salvar e carregar |
 | `npm run test:cenas` | mira, munição, portas, foto de documento, zelador e Start |
 | `npm run test:foto` | modo foto |
+| `npm run test:tela` | tela cheia, captura do mouse e Esc |
 | `npm test -- --alta --ate=sala` | primeira metade em qualidade alta |
 | `node tools/lookdev.mjs` | retratos da presença e das mãos |
 | `tools/blender/` | mãos, pistola e DSLR modeladas do zero; passo a passo em `.claude/skills/maos-e-objetos-blender` |
@@ -51,7 +55,7 @@ npm run dev
 | `npm run assets` | baixa e otimiza de novo os materiais e modelos |
 
 ## Código
-`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/body.js` corpo da presença · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som posicional, gravações e reserva sintetizada · `src/zelador.js` o velho da cadeira · `src/modofoto.js` modo foto · `src/main.js` jogador, arma e roteiro
+`src/world.js` cenário e luz · `src/photo.js` câmera, captura e galeria · `src/entity.js` comportamento e balanceamento (`TUNE`) · `src/body.js` corpo da presença · `src/hands.js` mãos e objetos em primeira pessoa · `src/post.js` imagem final · `src/menu.js` tela inicial e pausa · `src/save.js` salvamento no navegador · `src/audio.js` som posicional, gravações e reserva sintetizada · `src/zelador.js` o velho da cadeira · `src/modofoto.js` modo foto · `src/cadeado.js` cadeado de discos · `src/main.js` jogador, arma e roteiro
 
 Leia [docs/DECISOES.md](docs/DECISOES.md) antes de escrever qualquer texto de história e [docs/REFERENCIAS.md](docs/REFERENCIAS.md) para a pesquisa.
 

@@ -34,6 +34,7 @@ export class Sound {
   raise() { this.burst(900, 1, .12, .09); this.tone(2300, 2300, .03, .05, { at: .2 }); }
   focus() { if (this.play('foco', { vol: .16 })) return; this.tone(2700, 2700, .05, .05); this.tone(2700, 2700, .05, .05, { at: .09 }); }
   shot() { if (this.play('tiro', { vol: 1.25, rate: .94 + Math.random() * .06, wet: 1.5 })) { this.tone(140, 36, .8, .2, { wet: .5 }); this.burst(5200, .4, .5, .06, { type: 'lowpass', wet: .8 }); return this.play(any('capsula1', 'capsula2', 'capsula3'), { vol: .3, at: .42 + Math.random() * .15, wet: .6 }); } this.burst(5200, .4, 1.1, .1, { type: 'lowpass', wet: 1.6 }); this.burst(900, .5, 1.2, .3, { type: 'lowpass', wet: 1.8, end: 90 }); this.tone(150, 38, .9, .22, { wet: .6 }); }
+  disc() { this.burst(2100 + Math.random() * 700, 7, .16, .022, { wet: .15 }); this.burst(640, 4, .1, .03); }
   dry() { if (this.play('seco', { vol: .5 })) return; this.burst(3800, 3, .22, .03); }
   reload() { if (this.play('carregador1', { vol: .7 })) { this.play('carregador2', { vol: .8, at: .55 }); return this.play('engatilha', { vol: .8, at: .95, wet: .2 }); } this.burst(1900, 3, .25, .05); this.burst(1100, 3, .32, .07, { at: .62 }); this.burst(2600, 3, .32, .05, { at: 1.05 }); }
   hit() { this.burst(420, 1, .6, .16, { type: 'lowpass', to: this.pan || this.out }); }

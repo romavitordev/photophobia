@@ -37,3 +37,7 @@ Catálogos: [VibeGamer](https://vibegamer.io/model/claude-opus-5-6-games) · [aw
 | [Kenney](https://kenney.nl/assets/category:Audio) | CC0 | Reserva; som de interface |
 
 O motor continua sendo o Web Audio do navegador, que já posiciona o som em 3D. Nenhum som de criança é usado.
+
+## Modo foto do GTA 6 (dezembro de 2026)
+Fontes são guias de terceiros, não a Rockstar: [Sportskeeda](https://www.sportskeeda.com/esports/gta-6-photo-mode-guide-how-use-features-save-location), [GTA Xtreme](https://www.gta-xtreme.com/en/gta-6-photo-mode), [Digital Nexus](https://digitalnexus.pl/en/gta-6/photo-mode-photo-studio/).
+Aproveitado: cinco luzes, velocidade da câmera, sombras, nitidez, gama e esconder personagens. Deixado de fora: selfie com poses, porque o protagonista ainda não tem corpo nem rosto.

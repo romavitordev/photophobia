@@ -18,7 +18,6 @@ export class Menu {
   key(e) {
     const d = { ArrowDown: 1, ArrowUp: -1 }[e.code];
     if (d) { if (document.activeElement?.type === 'radio') return; e.preventDefault(); this.move(d); }
-    if (e.code === 'Escape') { e.stopPropagation(); this.back(); }
   }
   item(label, fn, { off, note } = {}) { const b = el('button', 'item', label); b.dataset.t = label; b.disabled = !!off; if (note) b.append(el('small', '', note)); b.onclick = () => { this.on.som('escolhe'); this.kick(.22); fn(); }; return b; }
   async show(view, arg) {

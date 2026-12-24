@@ -24,11 +24,11 @@ export class PhotoCamera {
   raise(on) { if (on === this.up) return; this.up = on; this.lock = 0; this.snd.raise(); }
   aim(dir = v3()) { return this.cam.getWorldDirection(dir); }
   // Quão bem um ponto está enquadrado. null = fora do quadro/oculto.
-  framed(pos, max, normal) {
+  framed(pos, max, normal, skip) {
     this.syncCam(); const to = pos.clone().sub(this.cam.position), dist = to.length(); if (dist > max) return null; to.normalize();
     if (normal && normal.dot(to) > -.2) return null;
     const p = pos.clone().project(this.pc); if (Math.abs(p.x) > .92 || Math.abs(p.y) > .92 || p.z > 1) return null;
-    if (rayBoxes(this.W.boxes, this.cam.position, to, dist, true) < dist - .25) return null;
+    if (rayBoxes(skip ? this.W.boxes.filter((b) => b !== skip) : this.W.boxes, this.cam.position, to, dist, true) < dist - .25) return null;
     return { x: p.x, y: p.y, dist };
   }
   syncCam() { this.pc.position.copy(this.cam.position); this.pc.quaternion.copy(this.cam.quaternion); this.pc.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(this.cam.fov) / 2) * FRAME)); this.pc.updateProjectionMatrix(); this.pc.updateMatrixWorld(true); }
@@ -52,7 +52,7 @@ export class PhotoCamera {
     if (!this.active || this.charge < 1) { this.snd.dry(); return null; }
     this.charge = 0; this.snd.shutter(); this.syncCam();
     const found = this.W.subjects.filter((s) => !s.off).map((s) => ({ s, f: this.framed(s.pos, s.max * (.6 + .4 * this.zoom), s.normal) })).filter((q) => q.f);
-    const vulto = this.hidden?.photographable ? this.framed(this.hidden.focus, 3.1) : null; if (vulto) for (const q of found.slice()) if (q.s.id === 'cadeira') found.splice(found.indexOf(q), 1);
+    const vulto = this.hidden?.photographable ? this.framed(this.hidden.focus, 4, null, this.W.chairBox) : null; if (vulto) for (const q of found.slice()) if (q.s.id === 'cadeira') found.splice(found.indexOf(q), 1);
     const e = ent.photographable || ent.fallen ? this.framed(ent.focusPoint(), 9) : null, locked = this.lock >= 1;
     this.subjectDist = vulto?.dist ?? e?.dist ?? Math.min(12, ...found.map((q) => q.f.dist + .3)); this.setFlash(true); const vis = hide.map((h) => [h, h.visible]); hide.forEach((h) => (h.visible = false)); ent.prePhoto?.(!!e); if (vulto) this.hidden.expose(true); const dims = this.dim.map((l) => l.intensity); this.dim.forEach((l) => (l.intensity *= .08)); // só o flash ilumina: sem a mancha da lanterna
     if (e && ent.fallen) { this.pc.lookAt(ent.pos.clone().setY(1.02)); this.pc.fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(1.12 / e.dist)), 30, 95); this.pc.updateProjectionMatrix(); this.pc.updateMatrixWorld(true); } // a foto enquadra quem deveria estar em pé
