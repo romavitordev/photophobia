@@ -1,11 +1,6 @@
 name: Publicar versão jogável
-# Com Settings > Pages > Source em "Deploy from a branch", o GitHub também publica o código cru a cada envio
-# e pode sobrescrever o jogo. O gatilho workflow_run republica depois dele. Com a origem em "GitHub Actions", não dispara.
-on:
-  push: { branches: [main] }
-  workflow_run: { workflows: ['pages build and deployment'], types: [completed] }
-  workflow_dispatch: {}
-permissions: { contents: read, pages: write, id-token: write }
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read, actions: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   publicar:
@@ -21,5 +16,14 @@ jobs:
         with: { enablement: true }
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
+      # Com Settings > Pages > Source em "Deploy from a branch", o GitHub também publica o código cru a cada envio
+      # e sobrescreve o jogo. Espera essa publicação terminar para o jogo entrar por último.
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          [ "$(gh api repos/$GITHUB_REPOSITORY/pages -q .build_type)" = workflow ] && exit 0
+          for i in $(seq 30); do
+            s=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=dynamic" -q '.workflow_runs[0].status')
+            echo "publicação automática: ${s:-nenhuma}"; [ "$s" = completed ] && break; sleep 5
+          done
       - id: d
         uses: actions/deploy-pages@v4
