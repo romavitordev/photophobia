@@ -39,7 +39,7 @@ export class Zelador {
   jorra(h, d, f = 1) { this.bt = 0; for (let i = 0; i < 90; i++) { this.dp.set([h.x, h.y + .1, h.z], i * 3); const s = (.6 + Math.random() * 2.6) * f; this.dv.set([d.x * s + (Math.random() - .5) * 1.7 * f, Math.random() * 1.9 * f, d.z * s + (Math.random() - .5) * 1.7 * f], i * 3); } this.blood.visible = true; this.blood.material.opacity = 1; }
   sangue(dt) { if (!this.blood.visible) return; this.bt += dt; for (let i = 0; i < 270; i += 3) { if (this.dp[i + 1] < .01) continue; this.dv[i + 1] -= 9.8 * dt; for (let j = 0; j < 3; j++) this.dp[i + j] += this.dv[i + j] * dt; } this.blood.geometry.attributes.position.needsUpdate = true; this.blood.material.opacity = clamp(3 - this.bt, 0, 1); if (this.bt > 3) this.blood.visible = false; }
   kill(cam) { // o último, na cabeça
-    this.state = 'morto'; this.t = 0; this.snd.gore(); const h = this.b.bone('head', v3()), d = h.clone().sub(cam.position).setY(0).normalize(); this.back = d; this.from = this.b.root.position.clone(); this.pitch0 = this.b.root.rotation.x; this.b.solid.castShadow = true; this.end = cam.position.clone().addScaledVector(d, 1.05).setY(0); this.end.z = clamp(this.end.z, -.7, -.05); this.end.x = clamp(this.end.x, .6, 29);
+    this.state = 'morto'; this.t = 0; this.snd.gore(); this.snd.lastCry(); const h = this.b.bone('head', v3()), d = h.clone().sub(cam.position).setY(0).normalize(); this.back = d; this.from = this.b.root.position.clone(); this.pitch0 = this.b.root.rotation.x; this.b.solid.castShadow = true; this.end = cam.position.clone().addScaledVector(d, 1.05).setY(0); this.end.z = clamp(this.end.z, -.7, -.05); this.end.x = clamp(this.end.x, .6, 29);
     this.jorra(h, d);
   }
   // on: { say, hurt }

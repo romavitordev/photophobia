@@ -97,7 +97,7 @@ export async function buildWorld(scene, renderer, code, onProgress) {
   mesh(mergeGeometries(lk), M.metal); mesh(mergeGeometries(lkD), M.metal);
 
   // --- Modelos escaneados
-  const names = ['SchoolDesk_01', 'SchoolChair_01', 'fp_pistola', 'fp_camera', 'metal_office_desk', 'wooden_bookshelf_worn', 'korean_fire_extinguisher_01', 'metal_trash_can', 'wall_clock', 'cardboard_box_01', 'wheelchair_01', 'vintage_telephone_wall_clock', 'drawer_cabinet', 'binder_notebook'];
+  const names = ['SchoolDesk_01', 'SchoolChair_01', 'fp_pistola', 'fp_camera', 'metal_office_desk', 'wooden_bookshelf_worn', 'korean_fire_extinguisher_01', 'metal_trash_can', 'wall_clock', 'cardboard_box_01', 'wheelchair_01', 'vintage_telephone_wall_clock', 'drawer_cabinet', 'binder_notebook', 'corpo_presenca', 'corpo_zelador', 'corpo_glutao'];
   const lib = Object.fromEntries(await Promise.all(names.map(async (n) => [n, (await gl.loadAsync(`${BASE}models/${n}.glb`)).scene])));
   for (const s of Object.values(lib)) s.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = aniso; } });
   lib.metal_trash_can.children.slice().forEach((c) => /rust/.test(c.name) && c.removeFromParent());

@@ -12,12 +12,16 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 - Visão do personagem: natural, de olho humano, sem filtro de tela. O medo vem do ambiente, escuro e opressivo, com Outlast 1 como referência.
 - Tela inicial com chiado e falhas de sinal, no espírito de Outlast, com novo jogo, carregar e salvar. O efeito só existe nos menus.
 - Mãos, câmera DSLR e arma realistas em primeira pessoa.
-- Há um velho na cadeira de rodas, visível só depois de fotografado de perto. Parece inofensivo, diz que é o zelador e que levou um tiro na cintura. Se o jogador se aproxima, ele salta e grita; um tiro na cabeça o mata na hora.
+- Há um velho na cadeira de rodas, visível só depois de fotografado de perto. Parece inofensivo, diz que é o zelador e que levou um tiro na cintura. Se o jogador se aproxima, ele salta e grita. São precisos três tiros para ele soltar: nos dois primeiros ele é jogado para trás e agarra de novo.
 - Portas batendo rápido são o sinal visual de que a assombração está no local.
 - O zelador faz parte do caminho obrigatório: a perseguição final só começa depois dele.
 - Além das almas de quem morreu, a escola virou um lugar paranormal que atrai outras criaturas, inclusive as que não morreram ali. O jogo conta isso com uma escrita de sangue que se faz sozinha na parede, com um trovão muito alto no instante em que o jogador a encara de frente, nunca por documento.
 - O "CORRA" leva à porta por onde ele entrou, que está trancada. Ali é preciso enfrentar a perseguidora, e ela morre a tiros. Depois ele acha a chave do zelador e abre o portão de ferro. Do outro lado há um corredor escuro, com luzes piscando, cortinas empurradas pelo vento e trovões lá fora, que leva ao refeitório.
 - No refeitório há uma mesa grande com um banquete à luz de velas. Na foto vista na galeria, a comida é podridão, vermes e corpos, e um homem enorme, sem camisa, cinzento e sujo come dos pratos. Ao fechar a galeria ele passa a ser visível, levanta e ataca. Ele sempre esteve ali.
+- O glutão aguenta muitos tiros no corpo. O ponto fraco é o coração, vermelho e pulsando, que só aparece pela câmera e só pode ser acertado de frente.
+- O glutão persegue para fora do refeitório. Para passar pela porta ele se espreme, com esforço que se vê e se ouve, e nessa hora o coração fica mais vulnerável.
+- Os três personagens são quase humanos: um rosto comum com um traço fora do lugar. A perseguidora tem olhos um pouco grandes que não piscam, sorriso largo demais, pescoço e braços compridos. O zelador parece um idoso comum, até a boca abrir demais no salto. O glutão tem um rosto pequeno demais numa cabeça enorme. Os olhos dos três acompanham o jogador.
+- O jogador grita ao morrer.
 - O jogo funciona com teclado e mouse, controle e tela de toque. Ele troca sozinho conforme o que o jogador usa, e as dicas na tela acompanham.
 - Os trovões se ouvem desde o começo, mais baixos e abafados longe das janelas da ala.
 - O som vem de onde está: atrás de parede chega pela porta e abafado, e cada sala tem o seu eco. No controle, a câmera fica no direcional para cima.
@@ -53,3 +57,8 @@ Regra do projeto: nada passa de "possibilidade" para "decidido" sem confirmaçã
 
 ## Cuidado com o tema
 O jogo trata de um atentado em escola. O protótipo não mostra o ato, não usa crianças como inimigos e avisa sobre o conteúdo antes de começar.
+
+## 0.5.0 — ajustes finais
+
+- **Ombro do glutão:** o golpe erguia o braço mais de 110° e a pele rasgava. O braço agora vai até a altura do ombro com o antebraço erguido, há um osso auxiliar de ombro e os pesos são espalhados pela própria malha (`src/body.js`).
+- **Pausa sozinha:** o aviso de mouse solto pelo próprio jogo chega um quadro depois. Fechar a galeria nesse intervalo abria a pausa; agora o jogo reconhece a soltura que ele mesmo pediu (`soltei`, em `src/main.js`).

@@ -11,11 +11,11 @@ Survival horror fotográfico em primeira pessoa, no navegador. Um ex-policial vo
 - **Materializar e lutar:** a presença só existe no visor. A foto dá corpo a ela por alguns segundos, e só então a pistola funciona, com munição limitada.
 - **Sinais da presença:** portas e armários batem sozinhos quando ela está perto.
 - **Munição:** é pouca, e o resto está em caixas espalhadas pela escola.
-- **O zelador:** depois do confronto, a cadeira de rodas no fim do corredor chama você. Fotografe-a de perto.
+- **O zelador:** depois do confronto, a cadeira de rodas no fim do corredor chama você. Fotografe-a de perto. Se ele agarrar você, um tiro não basta.
 - **CORRA:** volte para a porta de entrada. Ela está trancada: ali você tem que enfrentar o que vem atrás. Acerte a cabeça para fazê-la parar.
 - **Depois:** a chave do zelador está no chão, ao pé da cadeira de rodas, sob a lâmpada. Do outro lado, um corredor sob tempestade leva ao refeitório.
 - **O refeitório:** fotografe a mesa e veja a foto na galeria (Tab). Tenha a pistola pronta ao fechar.
-- **Fugir:** nem tudo cai com tiros.
+- **O glutão:** no corpo, ele quase não sente os tiros. Olhe para ele pelo visor. Fugir pela porta ajuda: ele passa, mas apertado.
 - **Cadeado de discos:** quatro discos de 0 a 9, girados um a um até a senha se alinhar.
 - **Modo foto:** pela pausa ou com P. Jogo congelado e câmera livre, com seis abas: estilos prontos, câmera (foco com guia, desfoque, obturador), até cinco luzes, cena (esconder ou girar personagens, luzes da escola, névoa), imagem (19 filtros, sombras, altas-luzes, gama, nitidez, temperatura, matiz) e quadro (grades, proporções, molduras, legenda, data). Salva em até 4K, nos downloads, e não conta na investigação.
 - **Tela cheia:** ligada por padrão; segure Esc para sair, ou desligue em Opções.
@@ -57,7 +57,8 @@ npm run dev
 | `npm run test:tela` | tela cheia, captura do mouse e Esc |
 | `npm test -- --alta --ate=sala` | primeira metade em qualidade alta |
 | `node tools/lookdev.mjs` | retratos da presença e das mãos |
-| `tools/blender/` | mãos, pistola e DSLR modeladas do zero; passo a passo em `.claude/skills/maos-e-objetos-blender` |
+| `tools/blender/` | mãos, pistola, DSLR e os três personagens modelados do zero; passo a passo das mãos e dos objetos em `.claude/skills/maos-e-objetos-blender` |
+| `QUEM=zelador OUT=pasta blender -b --python tools/blender/corpo.py` | refaz um personagem (`presenca`, `zelador` ou `glutao`) e grava o `.blend` e o `.glb` em `pasta`; depois, `node tools/pack-fp.mjs pasta` |
 | `node tools/fetch-sounds.mjs` | baixa e corta de novo as gravações (requer ffmpeg) |
 | `tools/voz-zelador.sh` | gera de novo as falas do zelador (requer Piper e ffmpeg) |
 | `npm run assets` | baixa e otimiza de novo os materiais e modelos |
@@ -68,4 +69,4 @@ npm run dev
 Leia [docs/DECISOES.md](docs/DECISOES.md) antes de escrever qualquer texto de história e [docs/REFERENCIAS.md](docs/REFERENCIAS.md) para a pesquisa.
 
 ## Créditos
-Materiais e móveis: [Poly Haven](https://polyhaven.com) (CC0). Mãos, pistola, DSLR e presença: feitos para o projeto. Sons: [BigSoundBank](https://bigsoundbank.com/licenses.html), de Joseph Sardin (CC0). Voz do zelador: [Piper](https://github.com/OHF-Voice/piper1-gpl), voz faber em português, envelhecida no ffmpeg. Fontes: Caveat e Special Elite, via Fontsource. Motor: [three.js](https://threejs.org) (MIT).
+Materiais e móveis: [Poly Haven](https://polyhaven.com) (CC0). Mãos, pistola, DSLR e personagens: feitos para o projeto. Sons: [BigSoundBank](https://bigsoundbank.com/licenses.html), de Joseph Sardin (CC0). Voz do zelador: [Piper](https://github.com/OHF-Voice/piper1-gpl), voz cadu em português (CC0). Fontes: Caveat e Special Elite, via Fontsource. Motor: [three.js](https://threejs.org) (MIT).

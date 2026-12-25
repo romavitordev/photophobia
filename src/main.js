@@ -40,12 +40,12 @@ const goal = (s) => { if (s !== G.step && SAFE.includes(s)) G.auto = 1; G.step =
 async function init() {
   const sounds = snd.preload(import.meta.env.BASE_URL + 'assets/');
   W = await buildWorld(scene, renderer, code, (k) => ($('#pct').textContent = Math.round(k * 90)));
-  const body = await buildBody(renderer); ent = new Entity(scene, body, W, snd); photo = new PhotoCamera(renderer, scene, cam, W, snd);
+  ent = new Entity(scene, await buildBody(W.lib.corpo_presenca, 'presenca'), W, snd); photo = new PhotoCamera(renderer, scene, cam, W, snd);
   torch = new THREE.SpotLight(0xffe9c9, 0, 26, .54, .6, 1.75); torch.map = cookie(); torch.castShadow = true; torch.shadow.mapSize.set(1024, 1024); torch.shadow.camera.near = .12; torch.shadow.bias = -.0008; torch.shadow.normalBias = .012; scene.add(torch, torch.target);
   bounce = new THREE.PointLight(0xffe2bd, 0, 7, 1.8); scene.add(bounce); muzzle = new THREE.PointLight(0xffb066, 0, 12, 1.8); scene.add(muzzle);
   dust = makeDust(); makeHands(); photo.dim = [torch, bounce];
-  glut = new Glutao(scene, await buildBody({ gordo: true }), W, snd); glut.nome = 'O glutão'; corpses(body);
-  zel = new Zelador(scene, await buildBody({ velho: true }), W.chair, snd); photo.hidden = zel; await sounds;
+  glut = new Glutao(scene, await buildBody(W.lib.corpo_glutao, 'glutao'), W, snd); glut.nome = 'O glutão'; const velho = await buildBody(W.lib.corpo_zelador, 'zelador'); corpses(velho);
+  zel = new Zelador(scene, velho, W.chair, snd); photo.hidden = zel; await sounds;
   pad.lock = new Cadeado(renderer, scene.environment, { abrir: unlock, som: (n, certo) => { if (n === 'abre') return snd.lock(true); snd.disc(certo); } });
   studio = new ModoFoto({ renderer, scene, cam, W, torch, snd, hide: [gun, handCam, photo.flash, muzzle], high: () => high, old: () => zel, actors: () => [ent, zel, glut].filter((a) => a.b.root.visible && a.state !== 'oculto'), get soft() { return OPT.soft; }, onExit: () => { G.state = 'pausa'; renderer.setRenderTarget(null); if (G.fromGame) return resume(); snd.menu(true); menu.open('pausa'); } });
   await photo.archive(); W.ref.escrito(1); cam.layers.enable(LAYER.PHOTO); await renderer.compileAsync(scene, cam); cam.layers.disable(LAYER.PHOTO); W.ref.escrito(0); W.ref.all.visible = false; W.temp.all.visible = false;
@@ -131,14 +131,15 @@ function titleShot(dt) {
 let escDown = false, wantLock = false;
 const lockMouse = (again = true) => { if (inp.modo !== 'teclado') return; if (escDown) { wantLock = true; return; } try { $('#c').requestPointerLock()?.catch?.(() => { if (again) setTimeout(() => G.state === 'jogo' && !document.pointerLockElement && lockMouse(false), 1300); else if (!dev) say('Clique na tela para olhar em volta.'); }); } catch { /* sem suporte */ } };
 let fresh = false; // o primeiro movimento depois de prender o mouse traz o salto da posição antiga
-document.addEventListener('pointerlockchange', () => { fresh = true; if (!document.pointerLockElement && G.state === 'jogo') pause(); });
+let soltei = false; // o aviso de mouse solto pelo próprio jogo chega um quadro depois: se a galeria já fechou, não é motivo para pausar
+document.addEventListener('pointerlockchange', () => { fresh = true; const eu = soltei; soltei = false; if (!document.pointerLockElement && G.state === 'jogo' && !eu) pause(); });
 // Tela cheia. Com o teclado reservado (Chrome e Edge), Esc chega ao jogo e só sai da tela cheia quando segurado; Ctrl+W deixa de fechar a aba ao andar agachado.
 const goFull = () => { if (!OPT.full || document.fullscreenElement || (dev && !params.has('cheia'))) return; document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.then(() => { if (inp.toque) screen.orientation?.lock?.('landscape')?.catch?.(() => {}); return navigator.keyboard?.lock?.(['Escape', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyF', 'KeyR', 'KeyQ', 'KeyC', 'KeyP', 'KeyH']); })?.catch?.(() => {}); };
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { navigator.keyboard?.unlock?.(); if (G.state === 'jogo') pause(); } });
 addEventListener('beforeunload', (e) => { if (G.state === 'jogo' && !dev) e.preventDefault(); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape') escDown = true; }, true);
 addEventListener('keyup', (e) => { if (e.code !== 'Escape') return; escDown = false; if (wantLock) { wantLock = false; if (G.state === 'jogo') lockMouse(); } }, true);
-const overlay = (s) => { G.state = s; document.exitPointerLock?.(); photo.raise(false); G.ads = false; for (const k in keys) keys[k] = false; };
+const overlay = (s) => { G.state = s; if (document.pointerLockElement) { soltei = true; document.exitPointerLock(); } photo.raise(false); G.ads = false; for (const k in keys) keys[k] = false; };
 const sub4 = (id) => W.subjects.find((s) => s.id === id);
 const back = () => { const viu = G.state === 'galeria'; photo.gallery.open(false); pad.lock.hide(); snd.atento(false); W.lockModel.userData.dials.forEach((d, i) => (d.rotation.x = pad.lock.goal[i])); $('#hud').hidden = false; G.state = 'jogo'; lockMouse(); if (viu) despertar(); };
 
@@ -242,7 +243,7 @@ function resupply() { // sempre há uma caixa para procurar: se todas acabaram, 
 const gush = (p) => { for (let i = 0; i < 3; i++) puff(p.clone().add(v3((Math.random() - .5) * .12, (Math.random() - .5) * .12, 0)), 0x3a0403); };
 const puffs = []; function puff(p, color = 0x8a857a) { const o = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshStandardMaterial({ color, transparent: true, opacity: .5, depthWrite: false })); o.position.copy(p); scene.add(o); puffs.push({ o, t: 0 }); }
 
-function hurt(n) { P.hp -= n; G.hurt = 1; P.shake = 1; G.regen = 5; snd.hurt(); if (P.hp <= 0) { overlay('morte'); showEnd('Mais uma.', 'O caso continua encerrado.', 'Tentar de novo', respawn); } }
+function hurt(n) { P.hp -= n; G.hurt = 1; P.shake = 1; G.regen = 5; snd.hurt(); if (P.hp <= 0) { snd.die(); overlay('morte'); showEnd('Mais uma.', 'O caso continua encerrado.', 'Tentar de novo', respawn); } }
 function respawn() { Object.assign(P, { hp: 100, yaw: Math.PI, pitch: 0 }); P.pos.set(18.4, 0, -3.4); ent.hp = 100; ent.solid = 0; ent.atk = 0; if (G.gun) { G.mag = 8; G.reserve = Math.max(G.reserve, 8); } if (G.step === 'fuga') { P.pos.set(20, 0, 0); P.yaw = Math.PI / 2; chase(); } else if (G.step === 'encurralado') { P.pos.set(1.4, 0, 0); P.yaw = -Math.PI / 2; chase(); goal('encurralado'); ent.flinch = 1.4; } else if (G.step === 'refeitorio') { const w = glut.busy; P.pos.set(40.2, 0, -.4); P.yaw = Math.PI - .4; if (w) { glut.reset(); glut.wake(); } G.t = 0; obj(w ? 'Ele voltou a comer. Olhe para ele pelo visor antes de atirar.' : GOALS.refeitorio); } else if (['diretoria', 'cadeira', 'chave', 'volta'].includes(G.step)) goal(G.step); else { goal('sair'); ent.appear(26, 0, 'espreita'); } if (zel.state !== 'fim' && !G.seen.velho) zel.reset(); G.prompt = ''; G.state = 'jogo'; G.hurt = 0; lockMouse(); }
 function showEnd(h, p, b, fn) { const e = $('#end'); e.hidden = false; e.querySelector('h2').textContent = h; e.querySelector('p').textContent = p; $('#again').textContent = b; $('#again').onclick = () => { e.hidden = true; fn(); }; $('#again').focus(); }
 function finish() { overlay('fim'); showEnd('Fim do protótipo', `${photo.photos.length} fotos no cartão. Nenhuma confirma a sua conclusão.\n\nDaqui em diante a história ainda está sendo escrita.`, 'Recomeçar', () => location.reload()); }
@@ -259,7 +260,7 @@ function tick(dt) {
   cam.position.set(P.pos.x + cy * Math.sin(P.bob * Math.PI) * am * .6, P.h + Math.abs(Math.cos(P.bob * Math.PI)) * am + br, P.pos.z - sy * Math.sin(P.bob * Math.PI) * am * .6);
   cam.rotation.set(P.pitch + swx + P.kick * .035 + (Math.random() - .5) * P.shake * .04, P.yaw + swy + (Math.random() - .5) * P.shake * .04, -s * v * .004 + P.shake * .03, 'YXZ');
   photo.update(dt, ent); post.u.noise.value = damp(post.u.noise.value, photo.active && ent.state === 'eterea' ? clamp(1 - ent.dist / 7, 0, 1) * (G.soft ? .3 : .9) : 0, 6, dt); const fov = photo.k > .5 ? 2 * Math.atan(Math.tan(27 * Math.PI / 180) / photo.zoom) * 180 / Math.PI : FOV - photo.k * 14 - (G.aimK || 0) * 17; if (Math.abs(fov - cam.fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(true);
-  ent.update(dt, P, { hurt, faded: () => say('Perdeu o corpo. Está no corredor de novo, em algum lugar.', 3.5) }); zel.ready = G.gun && ['diretoria', 'sair', 'cadeira', 'fim'].includes(G.step) && !G.seen.velho && !ent.physical; zel.update(dt, P, cam, { say, hurt }); glut.update(dt, P, { hurt }); story(dt); cantina(dt); haunt(dt); ambience(dt); lights(dt); view(dt);
+  ent.update(dt, P, { hurt, faded: () => say('Perdeu o corpo. Está no corredor de novo, em algum lugar.', 3.5) }); zel.ready = G.gun && ['diretoria', 'sair', 'cadeira', 'fim'].includes(G.step) && !G.seen.velho && !ent.physical; zel.update(dt, P, cam, { say, hurt }); for (const a of [ent, zel, glut]) if (a.b.root.visible) a.b.olha(cam.position); glut.update(dt, P, { hurt }); story(dt); cantina(dt); haunt(dt); ambience(dt); lights(dt); view(dt);
   G.hurt = Math.max(P.hp < 35 ? .35 : 0, G.hurt - dt * .7); G.regen = Math.max(0, (G.regen || 0) - dt); if (!G.regen && P.hp < 60) P.hp = Math.min(60, P.hp + dt * 4); const danger = P.hp < 45 || (ent.photographable && ent.dist < 4.5) || ['caca', 'porta'].includes(glut.state); G.heart = (G.heart || 0) - dt; if (danger && G.heart <= 0) { snd.heart(); G.heart = P.hp < 45 ? .8 : 1.05; }
   G.swap = Math.max(0, G.swap - dt); if (photo.up && G.gun) G.swap = .42; if (G.reload > 0 && (G.reload -= dt) <= 0) { const n = Math.min(8 - G.mag, G.reserve); G.mag += n; G.reserve -= n; }
   const ef = clamp((v - 2.2) / 1.2, 0, 1) * .8 + (P.hp < 45 ? .5 : 0); G.puff = damp(G.puff || 0, ef, ef > (G.puff || 0) ? .8 : .25, dt); G.br = (G.br || 0) - dt * (.55 + G.puff); if (!snd.exert(G.puff) && G.puff > .1 && G.br <= 0) { G.br = 1.35; snd.breath(Math.min(1, G.puff)); }
@@ -297,7 +298,7 @@ function susto() {
 function cantina(dt) {
   W.temp.manso = glut.busy; // nenhuma cortina cobre a luta
   W.temp.update(dt, performance.now() / 1000, P.pos, G.soft, VENTO); scene.environmentIntensity = .008 + (P.pos.x > 29.6 && P.pos.z < 1.6 ? W.temp.clarao * .11 : 0); snd.flies(!!(glut.state !== 'oculto' || G.seen.glutao) && P.pos.x > 28);
-  W.ref.all.visible = W.ref.aberto && P.pos.x > 28; glut.b.solid.visible = W.ref.all.visible; W.ref.update(dt, performance.now() / 1000, G.soft); if (G.step === 'refeitorio') susto(); if (G.step === 'chave' && !G.seen.chave && G.t > 22 && !G.seen.chaveDica) { G.seen.chaveDica = 1; obj('Procure ao pé da cadeira de rodas, no fim do corredor.'); say('A cadeira de rodas. Se ele abria o portão, a chave ficou com ele.', 6); snd.creak(W.chair.position, 1); }
+  W.ref.all.visible = W.ref.aberto && P.pos.x > 28; glut.b.solid.visible = W.ref.all.visible || ['levanta', 'caca', 'porta', 'morto'].includes(glut.state); /* solto, ele segue o jogador pela escola inteira */ W.ref.update(dt, performance.now() / 1000, G.soft); if (G.step === 'refeitorio') susto(); if (G.step === 'chave' && !G.seen.chave && G.t > 22 && !G.seen.chaveDica) { G.seen.chaveDica = 1; obj('Procure ao pé da cadeira de rodas, no fim do corredor.'); say('A cadeira de rodas. Se ele abria o portão, a chave ficou com ele.', 6); snd.creak(W.chair.position, 1); }
   if (G.step === 'volta' && (P.pos.z < 1.1 || G.t > 40)) return finish(); if (G.step !== 'refeitorio') return;
   if (P.pos.x > 34.6 && !G.seen.batida) { G.seen.batida = 1; const d = W.slams.find((q) => q.pos.x === 33); d.t = .75; d.ph = 0; d.f = 1.4; }
   if (!G.seen.escrito) {

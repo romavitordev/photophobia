@@ -1,7 +1,7 @@
 // Som em Web Audio nativo; a posição, as paredes e o eco ficam em espaco.js. Gravações CC0 do BigSoundBank, cortadas por tools/fetch-sounds.mjs,
 // Nada é sintetizado: todo som do jogo é uma gravação, no máximo mudada de rotação ou filtrada.
 import { Espaco } from './espaco.js';
-const NAMES = 'tiro engatilha seco carregador1 carregador2 carregador3 capsula1 capsula2 capsula3 disparo1 disparo2 foco porta1 porta2 porta3 porta4 armario1 armario2 armario3 armario4 range1 range2 range3 metal1 metal2 passo1 passo2 passo3 passo4 passo5 passo6 gota1 gota2 gota3 cadeado1 cadeado2 golpe1 golpe2 golpe3 golpe4 golpe5 queda1 queda2 queda3 osso1 osso2 osso3 gongo prato zumbido drone interf1 interf2 interf3 tique1 tique2 tique3 tique4 encaixe tecla pano1 pano2 puxa1 puxa2 solta1 solta2 cordas coracao lampada sussurro1 sussurro2 folego vento tensao neon fita tosse gemido grito1 grito2 grito_velho velho1 velho2 velho3 velho4 velho5 mastiga1 mastiga2 mastiga3 bucho1 bucho2 arroto rugido bafo moscas lama1 lama2 lama3 trovao1 trovao2 trovao3 trovao4 estouro chuva rajada1 rajada2'.split(' ');
+const NAMES = 'tiro engatilha seco carregador1 carregador2 carregador3 capsula1 capsula2 capsula3 disparo1 disparo2 foco porta1 porta2 porta3 porta4 armario1 armario2 armario3 armario4 range1 range2 range3 metal1 metal2 passo1 passo2 passo3 passo4 passo5 passo6 gota1 gota2 gota3 cadeado1 cadeado2 golpe1 golpe2 golpe3 golpe4 golpe5 queda1 queda2 queda3 osso1 osso2 osso3 gongo prato zumbido drone interf1 interf2 interf3 tique1 tique2 tique3 tique4 encaixe tecla pano1 pano2 puxa1 puxa2 solta1 solta2 cordas coracao lampada sussurro1 sussurro2 folego vento tensao neon fita tosse gemido grito1 grito2 grito_velho velho1 velho2 velho3 velho4 velho5 mastiga1 mastiga2 mastiga3 bucho1 bucho2 arroto rugido bafo moscas lama1 lama2 lama3 trovao1 trovao2 trovao3 trovao4 estouro chuva rajada1 rajada2 dor berro'.split(' ');
 const any = (...a) => a[Math.floor(Math.random() * a.length)];
 export class Sound {
   // Baixa e decodifica durante o carregamento, antes do primeiro clique.
@@ -48,6 +48,8 @@ export class Sound {
   punch(vol, pos, rate = .8) { this.play(any('golpe1', 'golpe2', 'golpe3', 'golpe4', 'golpe5'), { vol, pos, ref: 2.4, rate: rate + Math.random() * .16, wet: .2 }); }
   hit(pos) { this.punch(.9, pos); if (Math.random() < .5) this.play(any('lama1', 'lama2', 'lama3'), { pos, ref: 2.2, vol: .5, rate: 1.1 }); }
   hurt() { this.punch(1, null, .62); this.grave(.7, .6); this.play(any('solta1', 'solta2'), { vol: .7, rate: 1.15, at: .06 }); }
+  // O jogador morre gritando: o golpe tira o ar, e o berro vem em seguida.
+  die() { this.exert(0); this.play('dor', { vol: 1.2, rate: .84, wet: .4 }); this.play('berro', { vol: 1.35, rate: .76, at: .3, wet: .9 }); this.play('berro', { vol: .4, rate: .6, at: .36, wet: 1.2, low: 1800 }); }
   heart() { this.play('coracao', { vol: .8, low: 400 }); }
   // O corpo toma forma: um prato ao contrário cresce até o baque.
   materialize(pos) { const r = 1.9, d = 3.2 / r; this.play('prato', { pos, ref: 3.4, vol: .85, rate: r, wet: 1 }); this.play('gongo', { pos, ref: 3.4, vol: .8, rate: .5, at: d - .05, wet: 1 }); this.play(any('osso1', 'osso2'), { pos, ref: 2.6, vol: .7, rate: .7, at: d * .7 }); this.play('osso3', { pos, ref: 2.6, vol: .6, rate: .75, at: d * .88 }); }
@@ -68,6 +70,7 @@ export class Sound {
   hush() { try { this.said?.s.stop(); } catch { /* já terminou */ } this.said = null; }
   leap(pos) { this.hush(); this.play('grito_velho', { vol: 1.35, wet: .7 }); this.sting(); }
   regrab() { this.play('grito_velho', { vol: 1.05, rate: 1.08 + Math.random() * .14, wet: .7 }); this.pano(.4); }
+  lastCry() { this.play('grito_velho', { vol: 1, rate: .74, wet: .9 }); }
   gore() { this.punch(.8, null, .6); this.play(any('lama1', 'lama2', 'lama3'), { vol: .8, rate: .8 }); this.play(any('osso1', 'osso2'), { vol: .6, rate: .85, at: .03 }); }
   eat(pos) { this.play(any('mastiga1', 'mastiga2', 'mastiga3'), { pos, ref: 2, vol: .95, rate: .62 + Math.random() * .14, wet: .5 }); if (Math.random() < .3) this.play(any('bucho1', 'bucho2', 'arroto', 'osso3'), { pos, ref: 2, vol: .7, rate: .7, wet: .5 }); }
   roar(pos, vol = 1) { this.play('bafo', { pos, ref: 3, vol: vol * 1.1, rate: .6, wet: .5 }); this.play('rugido', { pos, ref: 4, vol: vol * 1.5, rate: .86 + Math.random() * .12, wet: .9 }); this.grave(vol * .8, .45, pos); }
